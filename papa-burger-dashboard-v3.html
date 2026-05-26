@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Papa Burger — Financial Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+:root {
+  color-scheme:light;
+  --brand:#e85d04;--brand-dark:#9d2b00;--brand-light:#fff3e8;
+  --green:#16a34a;--green-bg:#f0fdf4;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --blue:#2563eb;--blue-bg:#eff6ff;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;
+  --sky:#0ea5e9;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  --gray-300:#d1d5db;--gray-500:#6b7280;--gray-700:#374151;--gray-900:#111827;
+  --radius:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:var(--gray-900);font-size:14px;}
+
+/* ── Password screen ── */
+#pw-screen{position:fixed;inset:0;background:linear-gradient(135deg,#1a0a00 0%,#5c2000 55%,#e85d04 100%);z-index:300;display:flex;align-items:center;justify-content:center;}
+#pw-screen.hidden{display:none;}
+.pw-box{background:white;border-radius:18px;padding:36px 40px;width:340px;max-width:92vw;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.45);}
+.pw-logo{font-size:42px;margin-bottom:12px;}
+.pw-title{font-size:20px;font-weight:900;color:#1a0a00;letter-spacing:-.02em;}
+.pw-sub{font-size:13px;color:var(--gray-500);margin-top:4px;margin-bottom:24px;}
+.pw-input{width:100%;border:2px solid var(--gray-200);border-radius:9px;padding:11px 14px;font-size:15px;text-align:center;letter-spacing:.1em;outline:none;color:var(--gray-900);transition:border-color .15s;}
+.pw-input:focus{border-color:var(--brand);}
+.pw-btn{width:100%;margin-top:14px;padding:12px;border-radius:9px;background:var(--brand);color:white;font-size:14px;font-weight:800;border:none;cursor:pointer;transition:background .15s;}
+.pw-btn:hover{background:var(--brand-dark);}
+.pw-error{margin-top:10px;font-size:12px;color:var(--red);min-height:18px;}
+.pw-footer{margin-top:20px;font-size:11px;color:var(--gray-300);}
+
+/* ── Loading overlay ── */
+#loading-overlay{position:fixed;inset:0;background:rgba(26,10,0,.92);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;gap:16px;}
+#loading-overlay.hidden{display:none;}
+.spinner{width:44px;height:44px;border:4px solid rgba(255,255,255,.2);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.load-title{font-size:18px;font-weight:800;}
+.load-sub{font-size:13px;opacity:.7;}
+
+/* ── Header ── */
+.header{background:linear-gradient(135deg,#1a0a00 0%,#6b2900 60%,var(--brand) 100%);padding:13px 20px;display:flex;align-items:center;gap:12px;color:white;}
+.logo{width:38px;height:38px;background:rgba(255,255,255,.15);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;}
+.header-text h1{font-size:16px;font-weight:800;}
+.header-text p{font-size:11px;opacity:.65;margin-top:1px;}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sync-status{font-size:11px;opacity:.7;white-space:nowrap;}
+.hbtn{display:flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.3);color:white;padding:6px 13px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;background:rgba(255,255,255,.15);}
+.hbtn:hover{background:rgba(255,255,255,.25);}
+.hbtn:disabled{opacity:.5;cursor:not-allowed;}
+.hbtn.secondary{background:rgba(255,255,255,.08);font-weight:500;}
+.spin-icon{display:inline-block;}
+.spin-icon.spinning{animation:spin .7s linear infinite;}
+
+/* ── Source badge ── */
+.source-bar{background:#1a1a1a;padding:6px 20px;font-size:11px;color:#aaa;display:flex;align-items:center;gap:6px;}
+.source-bar a{color:#f48c42;text-decoration:none;font-weight:600;}
+.source-bar a:hover{text-decoration:underline;}
+.source-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+.source-dot.offline{background:#ef4444;}
+
+/* ── Tabs ── */
+.tabs{background:white;border-bottom:2px solid var(--gray-200);padding:0 20px;display:flex;gap:2px;overflow-x:auto;}
+.tab{padding:11px 16px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-500);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s;}
+.tab:hover{color:var(--brand);}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand);}
+
+/* ── Content ── */
+.content{padding:18px 20px;max-width:980px;margin:0 auto;}
+.panel{display:none;}.panel.active{display:block;}
+.section-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;}
+
+/* ── Alerts ── */
+.alert{padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:14px;display:flex;align-items:flex-start;gap:8px;}
+.alert-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+.alert-ok{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green);}
+
+/* ── KPI ── */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.kpi{background:white;border:1px solid var(--gray-200);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi.cb::before{background:var(--blue);}
+.kpi.cr::before{background:var(--red);}
+.kpi.cg::before{background:var(--green);}
+.kpi.cp::before{background:var(--purple);}
+.kpi.co::before{background:var(--brand);}
+.kpi.cs::before{background:var(--sky);}
+.kpi-label{font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.kpi-value{font-size:21px;font-weight:800;letter-spacing:-.02em;}
+.vb{color:var(--blue);}.vr{color:var(--red);}.vg{color:var(--green);}.vp{color:var(--purple);}.vo{color:var(--brand);}.vs{color:var(--sky);}
+.kpi-sub{font-size:11px;color:var(--gray-500);margin-top:4px;}
+.badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;margin-top:3px;}
+.bg{background:var(--green-bg);color:var(--green);}.br{background:var(--red-bg);color:var(--red);}
+
+/* ── Cards ── */
+.card{background:white;border:1px solid var(--gray-200);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:14px;}
+.card-title{font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:14px;}
+.card-title small{font-size:11px;font-weight:500;color:var(--gray-500);margin-left:6px;}
+.chart-2col{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px;}
+.chart-wrap{position:relative;height:220px;}
+.chart-wrap.tall{height:270px;}
+.chart-wrap.short{height:170px;}
+
+/* ── Tables ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:7px 10px;font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;background:var(--gray-50);border-bottom:1px solid var(--gray-200);white-space:nowrap;}
+td{padding:8px 10px;border-bottom:1px solid var(--gray-100);color:var(--gray-700);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--gray-50);}
+.tr-total td{background:var(--gray-50);font-weight:700;border-top:2px solid var(--gray-200);}
+.td-r{text-align:right;white-space:nowrap;}
+.pos{color:var(--green);font-weight:600;}.neg{color:var(--red);font-weight:600;}.muted{color:var(--gray-500);}
+.pnl-sh td{background:var(--brand-light);color:var(--brand-dark);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;}
+.pnl-sub td{background:var(--gray-100);font-weight:700;}
+.pnl-res td{font-weight:800;font-size:14px;}
+
+/* ── Employee cards ── */
+.emp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.emp-card{background:white;border:1px solid var(--gray-200);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);text-align:center;}
+.emp-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;margin:0 auto 8px;color:white;}
+.emp-name{font-size:12px;font-weight:700;}
+.emp-total{font-size:17px;font-weight:800;color:var(--brand);margin-top:3px;}
+.emp-sub{font-size:11px;color:var(--gray-500);margin-top:2px;}
+
+/* ── Paste Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:14px;padding:24px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-header h2{font-size:15px;font-weight:800;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray-500);padding:2px 6px;border-radius:4px;}
+.modal-close:hover{background:var(--gray-100);}
+.modal-step{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:14px;margin-bottom:12px;}
+.modal-step-title{font-size:12px;font-weight:700;color:var(--gray-700);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.snum{width:20px;height:20px;background:var(--brand);color:white;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-info{font-size:12px;color:var(--gray-600);line-height:1.6;margin-bottom:8px;}
+.step-info code{background:var(--gray-200);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:11px;}
+.modal-textarea{width:100%;height:80px;border:1px solid var(--gray-300);border-radius:6px;padding:8px 10px;font-size:12px;font-family:monospace;resize:vertical;outline:none;}
+.modal-textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,93,4,.12);}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--gray-200);}
+.btn{padding:8px 18px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--brand);color:white;}.btn-primary:hover{background:var(--brand-dark);}
+.btn-ghost{background:white;color:var(--gray-700);border:1px solid var(--gray-300);}.btn-ghost:hover{background:var(--gray-50);}
+.modal-msg{padding:9px 12px;border-radius:6px;font-size:12px;margin-top:10px;display:none;}
+.modal-msg.ok{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green);}
+.modal-msg.err{background:var(--red-bg);border:1px solid #fecaca;color:var(--red);}
+</style>
+</head>
+<body>
+
+<!-- ═══ PASSWORD SCREEN ═══ -->
+<div id="pw-screen">
+  <div class="pw-box">
+    <div class="pw-logo">🍔</div>
+    <div class="pw-title">PAPA BURGER</div>
+    <div class="pw-sub">Financial Dashboard · Partners Access</div>
+    <input id="pw-input" class="pw-input" type="password" placeholder="Enter password"
+      onkeydown="if(event.key==='Enter')checkPassword()" autocomplete="current-password"/>
+    <button class="pw-btn" onclick="checkPassword()">Access Dashboard →</button>
+    <div class="pw-error" id="pw-error"></div>
+    <div class="pw-footer">🔒 Confidential · Papa Burger Internal Use</div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="load-title">🍔 Papa Burger Dashboard</div>
+  <div class="load-sub" id="load-msg">Fetching latest data from Google Sheets…</div>
+</div>
+
+<!-- Paste fallback modal -->
+<div class="modal-overlay" id="paste-modal" onclick="if(event.target===this)closePaste()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📋 Manually Update Data</h2>
+      <button class="modal-close" onclick="closePaste()">✕</button>
+    </div>
+    <div class="modal-step">
+      <div class="modal-step-title"><span class="snum">1</span>Copy the IS (Income Statement) tab — Required</div>
+      <div class="step-info">In Google Sheets → click the <strong>IS</strong> tab at the bottom → click any cell → <code>Ctrl+A</code> to select all → <code>Ctrl+C</code> to copy → click inside the box below → <code>Ctrl+V</code> to paste:</div>
+      <textarea id="paste-is" class="modal-textarea" placeholder="Paste IS sheet here…"></textarea>
+    </div>
+    <div class="modal-step">
+      <div class="modal-step-title"><span class="snum">2</span>Copy the Cash Flow tab <span style="font-weight:400;color:var(--gray-500)">(optional)</span></div>
+      <div class="step-info">Click <strong>Cash Flow</strong> tab → <code>Ctrl+A</code> → <code>Ctrl+C</code> → paste below:</div>
+      <textarea id="paste-cf" class="modal-textarea" placeholder="Paste Cash Flow sheet here… (optional)"></textarea>
+    </div>
+    <div class="modal-step">
+      <div class="modal-step-title"><span class="snum">3</span>Copy the Payroll Log tab <span style="font-weight:400;color:var(--gray-500)">(optional)</span></div>
+      <div class="step-info">Click <strong>Payroll Log</strong> tab → <code>Ctrl+A</code> → <code>Ctrl+C</code> → paste below:</div>
+      <textarea id="paste-pl" class="modal-textarea" placeholder="Paste Payroll Log sheet here… (optional)"></textarea>
+    </div>
+    <div id="modal-msg" class="modal-msg"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closePaste()">Cancel</button>
+      <button class="btn btn-primary" onclick="applyPaste()">✅ Update Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">🍔</div>
+  <div class="header-text">
+    <h1>PAPA BURGER</h1>
+    <p>Financial Dashboard · 2026</p>
+  </div>
+  <div class="header-right">
+    <span class="sync-status" id="sync-status">Loading…</span>
+    <button class="hbtn secondary" onclick="openPaste()" title="Manually paste sheet data">📋 Manual</button>
+    <button class="hbtn" id="refresh-btn" onclick="fetchData(true)">
+      <span class="spin-icon" id="refresh-icon">🔄</span> Refresh
+    </button>
+    <button class="hbtn secondary" onclick="logout()" title="Lock dashboard">🔒</button>
+  </div>
+</div>
+
+<!-- Source bar -->
+<div class="source-bar">
+  <span class="source-dot" id="source-dot"></span>
+  <span id="source-label">Connecting to Google Sheets…</span>
+  &nbsp;·&nbsp;
+  <a href="https://docs.google.com/spreadsheets/d/12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE/edit" target="_blank">Open in Google Sheets ↗</a>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab active" onclick="go('overview')">📊 Overview</div>
+  <div class="tab"        onclick="go('pnl')">📋 P&amp;L Statement</div>
+  <div class="tab"        onclick="go('cashflow')">🏦 Cash Flow</div>
+  <div class="tab"        onclick="go('payroll')">👥 Payroll</div>
+  <div class="tab"        onclick="go('opex')">💼 OPEX Detail</div>
+</div>
+
+<div class="content">
+  <div id="top-alert" style="display:none"></div>
+
+  <div id="panel-overview" class="panel active">
+    <div class="section-title">Full Year 2026 — At a Glance</div>
+    <div class="kpi-row" id="kpi-overview"></div>
+    <div class="chart-2col">
+      <div class="card"><div class="card-title">Monthly Revenue vs COGS vs Gross Profit</div><div class="chart-wrap"><canvas id="c-monthly"></canvas></div></div>
+      <div class="card"><div class="card-title">OPEX Breakdown</div><div class="chart-wrap"><canvas id="c-opex-pie"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-title">Net Profit / Loss by Month</div><div class="chart-wrap short"><canvas id="c-net"></canvas></div></div>
+    <div class="card"><div class="card-title">Monthly Performance Summary</div><div class="table-wrap"><table id="t-summary"></table></div></div>
+  </div>
+
+  <div id="panel-pnl" class="panel">
+    <div class="card"><div class="card-title">Income Statement — Full Year 2026</div><div class="table-wrap"><table id="t-pnl"></table></div></div>
+    <div class="card"><div class="card-title">Gross Profit % vs Net Margin %</div><div class="chart-wrap short"><canvas id="c-margins"></canvas></div></div>
+  </div>
+
+  <div id="panel-cashflow" class="panel">
+    <div class="kpi-row" id="kpi-cf" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="card"><div class="card-title">Cash Balance Over Time</div><div class="chart-wrap tall"><canvas id="c-cashflow"></canvas></div></div>
+    <div class="card"><div class="card-title">Cash Flow Detail</div><div class="table-wrap"><table id="t-cashflow"></table></div></div>
+  </div>
+
+  <div id="panel-payroll" class="panel">
+    <div class="kpi-row" id="kpi-pay" style="grid-template-columns:repeat(2,1fr)"></div>
+    <div class="emp-grid" id="emp-cards"></div>
+    <div class="chart-2col">
+      <div class="card"><div class="card-title">Monthly Payroll by Employee</div><div class="chart-wrap tall"><canvas id="c-pay-bar"></canvas></div></div>
+      <div class="card"><div class="card-title">Payroll Share</div><div class="chart-wrap tall"><canvas id="c-pay-pie"></canvas></div></div>
+    </div>
+  </div>
+
+  <div id="panel-opex" class="panel">
+    <div class="card"><div class="card-title">OPEX Breakdown — Full Year 2026</div><div class="table-wrap"><table id="t-opex"></table></div></div>
+    <div class="chart-2col">
+      <div class="card"><div class="card-title">Gross Profit vs Total OPEX by Month</div><div class="chart-wrap"><canvas id="c-gp-opex"></canvas></div></div>
+      <div class="card"><div class="card-title">OPEX Categories</div><div class="chart-wrap"><canvas id="c-opex-bar"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════ CONFIG ═══════
+const PASSWORD  = 'PapaBurger2026';   // ← change this to your preferred password
+const AUTH_KEY  = 'pb_auth_v1';
+const SHEET_ID  = '12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE';
+const BASE     = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=`;
+const URLS = {
+  is:      BASE + 'IS',
+  cf:      BASE + 'Cash%20Flow',
+  payroll: BASE + 'Payroll%20Log',
+};
+
+// ═══════ FALLBACK DATA (25 May 2026 snapshot) ═══════
+const FALLBACK = {
+  monthly:[
+    {m:'Jan',rev:205367,cogs:129191.29,gp:76175.71,opex:57343.85,net:18831.86},
+    {m:'Feb',rev:133472,cogs:87142.44, gp:46329.56,opex:48377.69,net:-2048.13},
+    {m:'Mar',rev:159062,cogs:97230.55, gp:61831.45,opex:47073.82,net:14757.63},
+    {m:'Apr',rev:123247,cogs:75056.25, gp:48190.75,opex:49570.73,net:-1379.98},
+    {m:'May',rev:2142,  cogs:1302.38,  gp:839.62,  opex:18326.65,net:-17487.03},
+  ],
+  opexMonthly:{
+    'Payroll':        [36600,30450,32450,31100,16200],
+    'Shipping Fees':  [5510,5224,90,2530,0],
+    'Non-Inventory':  [8440,4755,6030.12,6998.20,0],
+    'POS System':     [1962.85,1962.85,1962.85,1962.85,1962.85],
+    'Internet':       [1349,1349,1349,1349,0],
+    'Rent':           [0,0,0,0,0],
+    'Utilities':      [0,2927.84,4230.85,4990.58,0],
+    'Maintenance':    [0,0,0,0,0],
+    'Tax':            [0,0,0,0,0],
+    'Accountant Fees':[0,0,0,0,0],
+    'Miscellaneous':  [3482,1709,961,640.10,163.80],
+  },
+  cashflow:[
+    {period:'Dec 2025',open:186986.21,cashIn:58022,  cashOut:67200.86, close:177807.35,cumPL:-9178.86},
+    {period:'Jan 2026',open:177807.35,cashIn:205367, cashOut:220651.06,close:162523.29,cumPL:-24462.92},
+    {period:'Feb 2026',open:162523.29,cashIn:133472, cashOut:225048.44,close:70946.85, cumPL:-116039.36},
+    {period:'Mar 2026',open:70946.85, cashIn:159062, cashOut:84192.15, close:145816.70,cumPL:-41169.51},
+    {period:'Apr 2026',open:145816.70,cashIn:123247, cashOut:127640.11,close:141423.59,cumPL:-45562.62},
+    {period:'May 2026',open:141423.59,cashIn:2142,   cashOut:46198.07, close:97367.52, cumPL:-89618.69},
+  ],
+  employees:{
+    'Elaine':   {total:54625,monthly:[12875,12500,12150,11250,5850]},
+    'Janella':  {total:55525,monthly:[11975,12050,13050,11250,7200]},
+    'Zaira':    {total:25000,monthly:[10000,5000,5000,5000,0]},
+    'Jan Marie':{total:11650,monthly:[1750,900,2250,3600,3150]},
+  }
+};
+
+let DATA = JSON.parse(JSON.stringify(FALLBACK));
+
+// ═══════ CONSTANTS ═══════
+const MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const EMP_COLORS   = ['#e85d04','#2563eb','#16a34a','#7c3aed'];
+const PALETTE      = ['#e85d04','#2563eb','#16a34a','#7c3aed','#0ea5e9','#f43f5e','#f59e0b','#6366f1'];
+const charts       = {};
+
+// ═══════ HELPERS ═══════
+const fmt  = n => '₱'+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtK = n => Math.abs(n)>=1000?'₱'+(n/1000).toFixed(0)+'K':fmt(n);
+const pNum = s => parseFloat(String(s||0).replace(/[₱,%\s]/g,'').replace(/,/g,''))||0;
+
+function csvLine(line){
+  const r=[];let cur='',inQ=false;
+  for(const ch of line){
+    if(ch==='"'){inQ=!inQ;}
+    else if(ch===','&&!inQ){r.push(cur.trim());cur='';}
+    else cur+=ch;
+  }
+  r.push(cur.trim());return r;
+}
+// Detect whether pasted text is tab-separated (from Google Sheets copy) or comma-separated (CSV)
+function getDelim(text){
+  const sample=text.split('\n').slice(0,15).join('\n');
+  return(sample.match(/\t/g)||[]).length>(sample.match(/,(?![0-9])/g)||[]).length?'\t':',';
+}
+function splitLine(line,delim){
+  if(delim==='\t') return line.split('\t').map(s=>s.trim().replace(/^"|"$/g,''));
+  return csvLine(line);
+}
+
+function mkChart(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
+function fmtCell(v){return v===0?'<span class="muted">—</span>':v>0?`<span class="pos">${fmt(v)}</span>`:`<span class="neg">${fmt(v)}</span>`;}
+function totals(){const m=DATA.monthly;return{rev:m.reduce((s,r)=>s+r.rev,0),cogs:m.reduce((s,r)=>s+r.cogs,0),gp:m.reduce((s,r)=>s+r.gp,0),opex:m.reduce((s,r)=>s+r.opex,0),net:m.reduce((s,r)=>s+r.net,0)};}
+
+// ═══════ AUTH ═══════
+function checkPassword() {
+  const input = document.getElementById('pw-input').value;
+  const err   = document.getElementById('pw-error');
+  if(input === PASSWORD) {
+    localStorage.setItem(AUTH_KEY, '1');
+    document.getElementById('pw-screen').classList.add('hidden');
+    fetchData(false);
+  } else {
+    err.textContent = 'Incorrect password. Please try again.';
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
+  }
+}
+function logout() {
+  localStorage.removeItem(AUTH_KEY);
+  document.getElementById('pw-screen').classList.remove('hidden');
+  document.getElementById('pw-input').value = '';
+  document.getElementById('pw-error').textContent = '';
+}
+
+// ═══════ FETCH & PARSE ═══════
+async function fetchData(manual=false) {
+  const btn  = document.getElementById('refresh-btn');
+  const icon = document.getElementById('refresh-icon');
+  btn.disabled=true; icon.classList.add('spinning');
+
+  if(!manual) {
+    document.getElementById('loading-overlay').classList.remove('hidden');
+    document.getElementById('load-msg').textContent='Fetching latest data from Google Sheets…';
+  }
+
+  try {
+    const [isResp, cfResp, plResp] = await Promise.allSettled([
+      fetch(URLS.is).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
+      fetch(URLS.cf).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
+      fetch(URLS.payroll).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
+    ]);
+
+    const isText = isResp.status==='fulfilled'?isResp.value:'';
+    const cfText = cfResp.status==='fulfilled'?cfResp.value:'';
+    const plText = plResp.status==='fulfilled'?plResp.value:'';
+
+    if(!isText||isText.length<50) throw new Error('no_data');
+
+    const newMonthly  = parseIS(isText);
+    const newOpex     = parseOpexMonthly(isText);
+    const newCF       = cfText?parseCashFlow(cfText):DATA.cashflow;
+    const newEmps     = plText?parseEmployees(plText):DATA.employees;
+
+    if(!newMonthly||newMonthly.length===0) throw new Error('no_data');
+
+    DATA = {monthly:newMonthly,opexMonthly:newOpex,cashflow:newCF,employees:newEmps};
+
+    const now = new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    setSourceBar(true,'Live from Google Sheets · '+now);
+    document.getElementById('sync-status').textContent=now;
+    document.getElementById('top-alert').style.display='none';
+    renderCurrentTab();
+
+  } catch(err) {
+    const isNoPublish = !err.message||err.message==='no_data'||err.message.includes('Failed to fetch')||err.message.includes('NetworkError')||err.message.includes('403')||err.message.includes('401');
+    setSourceBar(false, isNoPublish?'Could not reach Google Sheets — showing snapshot data':'Showing snapshot data (25 May 2026)');
+    document.getElementById('sync-status').textContent='Snapshot: 25 May 2026';
+    if(isNoPublish) showTopAlert('warn','⚠️ Could not fetch live data. Your Google Sheet may not be published to the web yet. <a href="#" onclick="openPaste();return false" style="font-weight:700;color:inherit;text-decoration:underline">Update manually</a> or see setup instructions.');
+  } finally {
+    document.getElementById('loading-overlay').classList.add('hidden');
+    btn.disabled=false; icon.classList.remove('spinning');
+    renderCurrentTab();
+  }
+}
+
+function setSourceBar(online,label){
+  document.getElementById('source-dot').className='source-dot'+(online?'':' offline');
+  document.getElementById('source-label').textContent=label;
+}
+
+function showTopAlert(type,html){
+  const el=document.getElementById('top-alert');
+  el.className='alert alert-'+type; el.innerHTML=html; el.style.display='flex';
+}
+
+// ═══════ PARSERS ═══════
+function parseIS(text){
+  const delim=getDelim(text);
+  const lines=text.split('\n');
+  let revL,cogsL,opexL,netL;
+  for(const line of lines){
+    const p=splitLine(line,delim);
+    // label is in col 1 (IS format) or col 0 (if no section column)
+    const lbl=(p[1]||p[0]||'').toLowerCase().trim();
+    if(!revL&&lbl.includes('revenue')&&!lbl.includes('total')&&!lbl.includes('cost'))revL=p;
+    if(!cogsL&&lbl.includes('cost of goods'))cogsL=p;
+    if(!opexL&&(lbl.includes('total operating')||lbl.includes('total opex')))opexL=p;
+    if(!netL&&(lbl.includes('net profit')||lbl.includes('net p/l')||lbl.includes('net profit / loss')))netL=p;
+  }
+  if(!revL)return null;
+  // Find first numeric column — skip label columns at start
+  let startCol=2;
+  while(startCol<revL.length&&isNaN(pNum(revL[startCol]))&&pNum(revL[startCol])===0&&revL[startCol]&&!/^\d|^₱/.test(revL[startCol].trim()))startCol++;
+  if(startCol>=revL.length)startCol=2;
+  const monthly=[];
+  const count=Math.min(12,revL.length-startCol);
+  for(let i=0;i<count;i++){
+    const rev=pNum(revL[startCol+i]);
+    const cogs=cogsL?pNum(cogsL[startCol+i]):0;
+    const gp=rev-cogs;
+    const opex=opexL?pNum(opexL[startCol+i]):0;
+    const net=netL?pNum(netL[startCol+i]):gp-opex;
+    if(i<12)monthly.push({m:MONTH_LABELS[i],rev,cogs,gp,opex,net});
+  }
+  return monthly.filter((_,i)=>i<5||monthly[i].opex>0).slice(0,12);
+}
+
+function parseOpexMonthly(text){
+  const delim=getDelim(text);
+  const lines=text.split('\n');
+  const result={};
+  const LABELS={payroll:'Payroll',shipping:'Shipping Fees','non-inventory':'Non-Inventory','pos system':'POS System',internet:'Internet',rent:'Rent',utilities:'Utilities',maintenance:'Maintenance',tax:'Tax',accountant:'Accountant Fees',miscellaneous:'Miscellaneous'};
+  for(const line of lines){
+    const p=splitLine(line,delim);
+    const lbl=(p[1]||p[0]||'').toLowerCase();
+    for(const[k,name]of Object.entries(LABELS)){
+      if(lbl.includes(k)&&!result[name]){result[name]=p.slice(2,14).map(pNum).slice(0,5);break;}
+    }
+  }
+  return Object.keys(result).length?result:DATA.opexMonthly;
+}
+
+function parseCashFlow(text){
+  const delim=getDelim(text);
+  const lines=text.split('\n');const result=[];
+  for(const line of lines){
+    const p=splitLine(line,delim);
+    const period=(p[0]||'').trim();
+    if(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$/.test(period)){
+      result.push({period,open:pNum(p[1]),cashIn:pNum(p[2]),cashOut:pNum(p[3]),close:pNum(p[4]),cumPL:pNum(p[6])});
+    }
+  }
+  return result;
+}
+
+function parseEmployees(text){
+  const delim=getDelim(text);
+  const lines=text.split('\n');const byEmp={};
+  const MI={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  const moOf=d=>{const m=String(d).toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);return m?MI[m[1]]:-1;};
+  for(const line of lines){
+    const p=splitLine(line,delim);
+    if(p.length<4)continue;
+    const start=(p[0]||'').trim(),emp=(p[2]||'').trim(),pay=pNum(p[3])+pNum(p[4])+pNum(p[5]);
+    if(!emp||!pay||!/\d{4}/.test(start))continue;
+    if(!byEmp[emp])byEmp[emp]={total:0,monthly:[0,0,0,0,0,0,0,0,0,0,0,0]};
+    const mi=moOf(start);if(mi>=0)byEmp[emp].monthly[mi]+=pay;
+    byEmp[emp].total+=pay;
+  }
+  for(const e of Object.values(byEmp))e.monthly=e.monthly.slice(0,5);
+  return Object.keys(byEmp).length?byEmp:DATA.employees;
+}
+
+// ═══════ PASTE MODAL ═══════
+function openPaste(){document.getElementById('paste-modal').classList.add('open');document.getElementById('modal-msg').style.display='none';}
+function closePaste(){document.getElementById('paste-modal').classList.remove('open');}
+function applyPaste(){
+  const isT=document.getElementById('paste-is').value.trim();
+  const cfT=document.getElementById('paste-cf').value.trim();
+  const plT=document.getElementById('paste-pl').value.trim();
+  const msg=document.getElementById('modal-msg');
+  if(!isT){msg.className='modal-msg err';msg.style.display='block';msg.textContent='⚠️ Please paste at least the IS sheet (Step 1).';return;}
+  try{
+    const nm=parseIS(isT);
+    if(!nm||nm.length===0)throw new Error('Could not read revenue data. Make sure you copied the full IS sheet.');
+    DATA={monthly:nm,opexMonthly:parseOpexMonthly(isT),cashflow:cfT?parseCashFlow(cfT):DATA.cashflow,employees:plT?parseEmployees(plT):DATA.employees};
+    const now=new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('sync-status').textContent=now;
+    setSourceBar(true,'Manually updated · '+now);
+    msg.className='modal-msg ok';msg.style.display='block';msg.textContent='✅ Dashboard updated!';
+    document.getElementById('top-alert').style.display='none';
+    setTimeout(()=>{closePaste();renderCurrentTab();},900);
+  }catch(e){msg.className='modal-msg err';msg.style.display='block';msg.textContent='❌ '+e.message;}
+}
+
+// ═══════ TABS ═══════
+let currentTab='overview';
+function go(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['overview','pnl','cashflow','payroll','opex'][i]===tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  renderTab(tab);
+}
+function renderCurrentTab(){renderTab(currentTab);}
+function renderTab(tab){({overview:buildOverview,pnl:buildPnL,cashflow:buildCashFlow,payroll:buildPayroll,opex:buildOpex}[tab]||buildOverview)();}
+
+// ═══════ OVERVIEW ═══════
+function buildOverview(){
+  const t=totals();const mos=DATA.monthly;
+  const gm=t.rev>0?(t.gp/t.rev*100).toFixed(1):0;
+  const nm=t.rev>0?(t.net/t.rev*100).toFixed(1):0;
+  const lc=DATA.cashflow.length?DATA.cashflow[DATA.cashflow.length-1]:{close:0,period:'—'};
+  document.getElementById('kpi-overview').innerHTML=`
+    <div class="kpi cb"><div class="kpi-label">Total Revenue</div><div class="kpi-value vb">${fmt(t.rev)}</div><div class="kpi-sub">${mos.filter(r=>r.rev>0).length} active months</div></div>
+    <div class="kpi cr"><div class="kpi-label">COGS</div><div class="kpi-value vr">${fmt(t.cogs)}</div><div class="kpi-sub">${t.rev>0?(t.cogs/t.rev*100).toFixed(1):0}% of revenue</div></div>
+    <div class="kpi cg"><div class="kpi-label">Gross Profit</div><div class="kpi-value vg">${fmt(t.gp)}</div><div class="kpi-sub"><span class="badge bg">${gm}% margin</span></div></div>
+    <div class="kpi cp"><div class="kpi-label">Total OPEX</div><div class="kpi-value vp">${fmt(t.opex)}</div><div class="kpi-sub">Payroll is largest driver</div></div>
+    <div class="kpi co"><div class="kpi-label">Net Profit / Loss</div><div class="kpi-value ${t.net>=0?'vg':'vr'}">${fmt(t.net)}</div><div class="kpi-sub"><span class="badge ${nm>=0?'bg':'br'}">${nm}% margin</span></div></div>
+    <div class="kpi cs"><div class="kpi-label">Cash Balance</div><div class="kpi-value vs">${fmt(lc.close)}</div><div class="kpi-sub">As of ${lc.period}</div></div>`;
+  mkChart('c-monthly',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:[
+    {label:'Revenue',data:mos.map(r=>r.rev),backgroundColor:'#3b82f6',borderRadius:4},
+    {label:'COGS',data:mos.map(r=>r.cogs),backgroundColor:'#fca5a5',borderRadius:4},
+    {label:'Gross Profit',data:mos.map(r=>r.gp),backgroundColor:'#16a34a',borderRadius:4},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11}}}},scales:{y:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}});
+  const nz=Object.entries(DATA.opexMonthly).map(([c,a])=>({c,v:a.reduce((s,x)=>s+x,0)})).filter(o=>o.v>0);
+  mkChart('c-opex-pie',{type:'doughnut',data:{labels:nz.map(o=>o.c),datasets:[{data:nz.map(o=>o.v),backgroundColor:PALETTE,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10,padding:5}}}}});
+  mkChart('c-net',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:[{label:'Net P/L',data:mos.map(r=>r.net),backgroundColor:mos.map(r=>r.net>=0?'rgba(22,163,74,.7)':'rgba(220,38,38,.7)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}});
+  const th=`<thead><tr><th>Month</th><th class="td-r">Revenue</th><th class="td-r">COGS</th><th class="td-r">Gross Profit</th><th class="td-r">GP%</th><th class="td-r">OPEX</th><th class="td-r">Net P/L</th><th class="td-r">Net Margin</th></tr></thead>`;
+  const rows=mos.map(r=>`<tr><td><strong>${r.m} 2026</strong></td><td class="td-r">${fmt(r.rev)}</td><td class="td-r muted">${fmt(r.cogs)}</td><td class="td-r pos">${fmt(r.gp)}</td><td class="td-r">${r.rev>0?(r.gp/r.rev*100).toFixed(1)+'%':'—'}</td><td class="td-r muted">${fmt(r.opex)}</td><td class="td-r ${r.net>=0?'pos':'neg'}">${fmt(r.net)}</td><td class="td-r ${r.net>=0?'pos':'neg'}">${r.rev>0?(r.net/r.rev*100).toFixed(1)+'%':'—'}</td></tr>`);
+  rows.push(`<tr class="tr-total"><td>Total</td><td class="td-r">${fmt(t.rev)}</td><td class="td-r">${fmt(t.cogs)}</td><td class="td-r pos">${fmt(t.gp)}</td><td class="td-r">${(t.gp/t.rev*100).toFixed(1)}%</td><td class="td-r">${fmt(t.opex)}</td><td class="td-r ${t.net>=0?'pos':'neg'}">${fmt(t.net)}</td><td class="td-r ${t.net>=0?'pos':'neg'}">${(t.net/t.rev*100).toFixed(1)}%</td></tr>`);
+  document.getElementById('t-summary').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
+}
+
+// ═══════ P&L ═══════
+function buildPnL(){
+  const mos=DATA.monthly;const T=totals();
+  const fc=mos.map(r=>r.m+' 2026').concat(['Full Year']);
+  function opexFull(name){const a=(DATA.opexMonthly[name]||[]).slice(0,mos.length);while(a.length<mos.length)a.push(0);return a.concat([a.reduce((s,v)=>s+v,0)]);}
+  const th=`<thead><tr><th style="min-width:160px">Line Item</th>${fc.map(c=>`<th class="td-r">${c}</th>`).join('')}</tr></thead>`;
+  let html=th+'<tbody>';
+  const rv=mos.map(r=>r.rev).concat([T.rev]);
+  const cv=mos.map(r=>r.cogs).concat([T.cogs]);
+  const gv=mos.map(r=>r.gp).concat([T.gp]);
+  const ov=mos.map(r=>r.opex).concat([T.opex]);
+  const nv=mos.map(r=>r.net).concat([T.net]);
+  html+=`<tr class="pnl-sh"><td colspan="${fc.length+1}">REVENUE</td></tr>`;
+  html+=`<tr><td style="padding-left:26px">Gross Sales</td>${rv.map(v=>`<td class="td-r"><span class="pos">${fmt(v)}</span></td>`).join('')}</tr>`;
+  html+=`<tr class="pnl-sub"><td>Total Revenue</td>${rv.map(v=>`<td class="td-r">${fmt(v)}</td>`).join('')}</tr>`;
+  html+=`<tr class="pnl-sh"><td colspan="${fc.length+1}">COST OF GOODS SOLD</td></tr>`;
+  html+=`<tr><td style="padding-left:26px">COGS</td>${cv.map(v=>`<td class="td-r"><span class="neg">${fmt(v)}</span></td>`).join('')}</tr>`;
+  html+=`<tr class="pnl-sub"><td>Gross Profit</td>${gv.map(v=>`<td class="td-r ${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}</tr>`;
+  html+=`<tr class="pnl-sh"><td colspan="${fc.length+1}">OPERATING EXPENSES</td></tr>`;
+  for(const[n]of Object.entries(DATA.opexMonthly)){const v=opexFull(n);html+=`<tr><td style="padding-left:26px">${n}</td>${v.map(x=>`<td class="td-r">${x===0?'<span class="muted">—</span>':fmt(x)}</td>`).join('')}</tr>`;}
+  html+=`<tr class="pnl-sub"><td>Total OPEX</td>${ov.map(v=>`<td class="td-r neg">${fmt(v)}</td>`).join('')}</tr>`;
+  html+=`<tr class="pnl-res" style="background:${T.net>=0?'#f0fdf4':'#fef2f2'}"><td><strong>NET PROFIT / LOSS</strong></td>${nv.map(v=>`<td class="td-r ${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}</tr>`;
+  const mg=mos.map(r=>r.rev>0?(r.net/r.rev*100).toFixed(1)+'%':'—').concat([(T.net/T.rev*100).toFixed(1)+'%']);
+  html+=`<tr><td class="muted" style="font-size:12px">Net Margin %</td>${mg.map(v=>`<td class="td-r muted" style="font-size:12px">${v}</td>`).join('')}</tr>`;
+  html+='</tbody>';
+  document.getElementById('t-pnl').innerHTML=html;
+  mkChart('c-margins',{type:'line',data:{labels:mos.map(r=>r.m),datasets:[
+    {label:'Gross Profit %',data:mos.map(r=>r.rev>0?(r.gp/r.rev*100):null),borderColor:'#16a34a',backgroundColor:'rgba(22,163,74,.1)',fill:true,tension:.35,pointRadius:5},
+    {label:'Net Margin %',data:mos.map(r=>r.rev>0?(r.net/r.rev*100):null),borderColor:'#e85d04',fill:false,tension:.35,pointRadius:5,borderDash:[5,3]},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11}}}},scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}});
+}
+
+// ═══════ CASH FLOW ═══════
+function buildCashFlow(){
+  const cf=DATA.cashflow;const l=cf[cf.length-1]||{};const f=cf[0]||{};
+  document.getElementById('kpi-cf').innerHTML=`
+    <div class="kpi cs"><div class="kpi-label">Opening Balance</div><div class="kpi-value vs">${fmt(f.open||0)}</div><div class="kpi-sub">${f.period||'—'}</div></div>
+    <div class="kpi cs"><div class="kpi-label">Current Balance</div><div class="kpi-value vs">${fmt(l.close||0)}</div><div class="kpi-sub">${l.period||'—'}</div></div>
+    <div class="kpi co"><div class="kpi-label">Cumulative P&L</div><div class="kpi-value ${(l.cumPL||0)>=0?'vg':'vr'}">${fmt(l.cumPL||0)}</div><div class="kpi-sub">Cash basis since opening</div></div>`;
+  mkChart('c-cashflow',{type:'line',data:{labels:cf.map(r=>r.period),datasets:[
+    {label:'Closing Balance',data:cf.map(r=>r.close),borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,.12)',fill:true,tension:.35,pointRadius:5,pointBackgroundColor:'#0ea5e9'},
+    {label:'Cash In',data:cf.map(r=>r.cashIn),borderColor:'#16a34a',backgroundColor:'transparent',tension:.3,borderDash:[5,3],pointRadius:3},
+    {label:'Cash Out',data:cf.map(r=>r.cashOut),borderColor:'#dc2626',backgroundColor:'transparent',tension:.3,borderDash:[5,3],pointRadius:3},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11}}}},scales:{y:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}});
+  const th=`<thead><tr><th>Period</th><th class="td-r">Cash In</th><th class="td-r">Cash Out</th><th class="td-r">Net</th><th class="td-r">Closing Balance</th><th class="td-r">Cumulative P&amp;L</th></tr></thead>`;
+  const rows=cf.map(r=>{const n=r.cashIn-r.cashOut;return`<tr><td><strong>${r.period}</strong></td><td class="td-r pos">${fmt(r.cashIn)}</td><td class="td-r neg">${fmt(r.cashOut)}</td><td class="td-r ${n>=0?'pos':'neg'}">${fmt(n)}</td><td class="td-r" style="font-weight:700;color:#0ea5e9">${fmt(r.close)}</td><td class="td-r ${r.cumPL>=0?'pos':'neg'}">${fmt(r.cumPL)}</td></tr>`;});
+  document.getElementById('t-cashflow').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
+}
+
+// ═══════ PAYROLL ═══════
+function buildPayroll(){
+  const emps=DATA.employees;const names=Object.keys(emps);const mos=DATA.monthly;
+  const tot=names.reduce((s,n)=>s+emps[n].total,0);
+  document.getElementById('kpi-pay').innerHTML=`
+    <div class="kpi cp"><div class="kpi-label">Total Payroll</div><div class="kpi-value vp">${fmt(tot)}</div><div class="kpi-sub">${names.length} employees</div></div>
+    <div class="kpi cp"><div class="kpi-label">% of Revenue</div><div class="kpi-value vp">${(tot/totals().rev*100).toFixed(1)}%</div><div class="kpi-sub">Of total revenue</div></div>`;
+  document.getElementById('emp-cards').innerHTML=names.map((n,i)=>{
+    const d=emps[n];const init=n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const ac=d.monthly.filter(v=>v>0).length;
+    return`<div class="emp-card"><div class="emp-avatar" style="background:${EMP_COLORS[i%4]}">${init}</div><div class="emp-name">${n}</div><div class="emp-total">${fmt(d.total)}</div><div class="emp-sub">${ac} active month${ac!==1?'s':''}</div></div>`;
+  }).join('');
+  mkChart('c-pay-bar',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:names.map((n,i)=>({label:n,data:(emps[n].monthly||[]).slice(0,mos.length),backgroundColor:EMP_COLORS[i%4],borderRadius:3,stack:'a'}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11}}}},scales:{y:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'},stacked:true},x:{grid:{display:false},stacked:true}}}});
+  mkChart('c-pay-pie',{type:'doughnut',data:{labels:names,datasets:[{data:names.map(n=>emps[n].total),backgroundColor:EMP_COLORS,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:10}}}}});
+}
+
+// ═══════ OPEX ═══════
+function buildOpex(){
+  const mos=DATA.monthly;
+  const nz=Object.entries(DATA.opexMonthly).map(([c,a])=>({c,v:a.slice(0,mos.length).reduce((s,x)=>s+x,0)})).filter(o=>o.v>0);
+  const tot=nz.reduce((s,o)=>s+o.v,0);const totRev=totals().rev;
+  const th=`<thead><tr><th>Category</th><th class="td-r">Full Year</th><th class="td-r">% of OPEX</th><th class="td-r">% of Revenue</th></tr></thead>`;
+  const rows=Object.entries(DATA.opexMonthly).map(([c,a])=>{const v=a.slice(0,mos.length).reduce((s,x)=>s+x,0);return`<tr><td><strong>${c}</strong></td><td class="td-r">${v>0?fmt(v):'<span class="muted">—</span>'}</td><td class="td-r">${v>0?(v/tot*100).toFixed(1)+'%':'<span class="muted">—</span>'}</td><td class="td-r">${v>0?(v/totRev*100).toFixed(1)+'%':'<span class="muted">—</span>'}</td></tr>`;});
+  rows.push(`<tr class="tr-total"><td>Total OPEX</td><td class="td-r">${fmt(tot)}</td><td class="td-r">100%</td><td class="td-r">${(tot/totRev*100).toFixed(1)}%</td></tr>`);
+  document.getElementById('t-opex').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
+  mkChart('c-gp-opex',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:[{label:'Gross Profit',data:mos.map(r=>r.gp),backgroundColor:'rgba(22,163,74,.75)',borderRadius:4},{label:'Total OPEX',data:mos.map(r=>r.opex),backgroundColor:'rgba(124,58,237,.75)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11}}}},scales:{y:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}});
+  mkChart('c-opex-bar',{type:'bar',data:{labels:nz.map(o=>o.c),datasets:[{label:'Amount',data:nz.map(o=>o.v),backgroundColor:PALETTE.slice(0,nz.length),borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>fmtK(v)},grid:{color:'#f3f4f6'}},y:{grid:{display:false}}}}});
+}
+
+// ═══════ INIT ═══════
+if(localStorage.getItem(AUTH_KEY)==='1'){
+  document.getElementById('pw-screen').classList.add('hidden');
+  fetchData(false);
+}
+</script>
+</body>
+</html>
