@@ -1,865 +1,736 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>SAZ Eats — Financial Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet"/>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAZ Eats · Financial Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --bg:#1b2035;--sidebar:#141728;--card:#212840;--card2:#252c45;
-  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
-  --brand:#e85d04;--brand-dim:rgba(232,93,4,0.15);--brand-glow:rgba(232,93,4,0.3);
-  --teal:#2cd9c5;--teal-dim:rgba(44,217,197,0.12);
-  --pink:#ff6b8a;--pink-dim:rgba(255,107,138,0.12);
-  --blue:#4d9fff;--blue-dim:rgba(77,159,255,0.12);
-  --green:#10b981;--green-dim:rgba(16,185,129,0.12);
-  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.12);
-  --amber:#f59e0b;
-  --t1:#ffffff;--t2:#8b96b0;--t3:#4d5a70;
-  --radius:12px;--radius-sm:8px;
-  --shadow:0 4px 24px rgba(0,0,0,0.25);
+  --bg:#f5f5f7;
+  --s1:#ffffff;
+  --s2:#f5f5f7;
+  --s3:#e8e8ed;
+  --brand:#e85d04;
+  --brand2:#ff7b1a;
+  --blue:#0071e3;
+  --green:#34c759;
+  --red:#ff3b30;
+  --purple:#5e5ce6;
+  --teal:#32ade6;
+  --t1:#1d1d1f;
+  --t2:#6e6e73;
+  --t3:#aeaeb2;
+  --border:rgba(0,0,0,0.08);
+  --shadow:0 2px 20px rgba(0,0,0,0.06);
+  --shadow-md:0 8px 40px rgba(0,0,0,0.1);
+  --r:16px;
+  --font:-apple-system,BlinkMacSystemFont,'Inter','SF Pro Display','Helvetica Neue',sans-serif;
 }
-*{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;overflow:hidden;}
-body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t1);font-size:13px;-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--t1);font-family:var(--font);min-height:100vh;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 
-/* ── PASSWORD ── */
-#pw-screen{position:fixed;inset:0;background:linear-gradient(160deg,#0a0d1a 0%,#141728 50%,#1b1a0a 100%);z-index:500;display:flex;align-items:center;justify-content:center;}
-#pw-screen.hidden{display:none;}
-.pw-box{width:360px;max-width:92vw;text-align:center;}
-.pw-logo{width:56px;height:56px;background:linear-gradient(135deg,#e85d04,#ff8c00);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px;box-shadow:0 0 32px rgba(232,93,4,0.4);}
-.pw-company{font-size:22px;font-weight:800;letter-spacing:-.03em;color:#fff;}
-.pw-sub{font-size:12px;color:var(--t3);margin-top:5px;margin-bottom:32px;letter-spacing:.06em;text-transform:uppercase;}
-.pw-input{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:13px 18px;font-size:14px;text-align:center;letter-spacing:.15em;outline:none;color:#fff;font-family:'Inter',sans-serif;transition:border-color .2s;}
-.pw-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-dim);}
-.pw-btn{width:100%;margin-top:12px;padding:13px;border-radius:10px;background:var(--brand);color:white;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:.02em;transition:all .2s;}
-.pw-btn:hover{background:#ff6a0d;box-shadow:0 0 20px var(--brand-glow);}
-.pw-error{margin-top:10px;font-size:12px;color:var(--pink);min-height:18px;}
-.pw-foot{margin-top:24px;font-size:11px;color:var(--t3);letter-spacing:.04em;}
+/* PASSWORD */
+#pw-screen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  background:rgba(245,245,247,0.85);backdrop-filter:blur(40px) saturate(180%)}
+.pw-box{background:rgba(255,255,255,0.9);backdrop-filter:blur(40px);
+  border:1px solid rgba(255,255,255,0.6);border-radius:24px;padding:52px 48px;width:400px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.12),0 2px 8px rgba(0,0,0,0.06)}
+.pw-logo{font-size:52px;margin-bottom:20px;display:block}
+.pw-title{font-size:22px;font-weight:700;letter-spacing:-0.5px;color:var(--t1);margin-bottom:6px}
+.pw-brand{color:var(--brand)}
+.pw-sub{color:var(--t2);font-size:13px;margin-bottom:36px;font-weight:400}
+.pw-input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:14px 18px;color:var(--t1);font-size:15px;font-family:var(--font);outline:none;margin-bottom:12px;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+.pw-input:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(232,93,4,.1);background:#fff}
+.pw-btn{width:100%;background:var(--brand);border:none;border-radius:12px;
+  padding:14px;color:#fff;font-size:15px;font-weight:600;font-family:var(--font);cursor:pointer;
+  letter-spacing:-0.2px;transition:all .2s;box-shadow:0 4px 16px rgba(232,93,4,.3)}
+.pw-btn:hover{background:var(--brand2);transform:scale(1.01);box-shadow:0 6px 24px rgba(232,93,4,.4)}
+.pw-btn:active{transform:scale(0.99)}
+.pw-err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
 
-/* ── LOADING ── */
-#loading-overlay{position:fixed;inset:0;background:rgba(20,23,40,0.95);z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
-#loading-overlay.hidden{display:none;}
-.spinner{width:40px;height:40px;border:3px solid rgba(232,93,4,0.2);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg);}}
-.load-t{font-size:15px;font-weight:700;letter-spacing:-.01em;}
-.load-s{font-size:12px;color:var(--t2);}
+/* LOADING */
+#loading{position:fixed;inset:0;z-index:999;background:rgba(245,245,247,0.8);backdrop-filter:blur(20px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+#loading.hidden{display:none}
+.ld-ring{width:44px;height:44px;border:3px solid var(--s3);border-top-color:var(--brand);
+  border-radius:50%;animation:spin .7s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-lbl{color:var(--t2);font-size:13px;font-weight:500}
 
-/* ── APP LAYOUT ── */
-.app{display:flex;height:100vh;overflow:hidden;}
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh}
 
-/* ── SIDEBAR ── */
-.sidebar{width:210px;min-width:210px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0;overflow:hidden;}
-.sb-brand{padding:22px 20px 20px;border-bottom:1px solid var(--border);}
-.sb-logo{width:36px;height:36px;background:linear-gradient(135deg,#e85d04,#ff8c00);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 16px rgba(232,93,4,0.35);margin-bottom:10px;}
-.sb-name{font-size:15px;font-weight:800;letter-spacing:-.02em;color:#fff;}
-.sb-tagline{font-size:10px;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-top:2px;}
-.sb-nav{padding:16px 10px;flex:1;overflow-y:auto;}
-.sb-section{font-size:9px;font-weight:600;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;padding:0 10px;margin:8px 0 6px;}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--t2);font-size:12px;font-weight:500;border-left:2px solid transparent;margin-bottom:2px;transition:all .15s;position:relative;}
-.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--t1);}
-.nav-item.active{background:var(--brand-dim);color:#fff;font-weight:600;border-left-color:var(--brand);}
-.nav-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
-.sb-bottom{padding:16px 20px;border-top:1px solid var(--border);}
-.year-ctrl{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:10px;}
-.year-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;}
-.year-nav{display:flex;align-items:center;gap:6px;}
-.yr-btn{background:none;border:none;color:var(--t2);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;transition:color .15s;font-family:'Inter',sans-serif;}
-.yr-btn:hover{color:#fff;}
-.yr-val{font-size:13px;font-weight:700;color:#fff;min-width:36px;text-align:center;}
-.sb-actions{display:flex;gap:6px;}
-.sb-btn{flex:1;padding:7px 10px;border-radius:6px;font-size:11px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--t2);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;text-align:center;}
-.sb-btn:hover{border-color:var(--border2);color:#fff;}
-.sb-btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
-.sb-btn.primary:hover{background:#ff6a0d;}
-.sync-row{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
-.sync-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
-.sync-dot.live{background:var(--green);box-shadow:0 0 6px var(--green);}
-.sync-dot.offline{background:var(--pink);}
-.sync-txt{font-size:10px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* HEADER */
+#hdr{position:sticky;top:0;z-index:100;height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;
+  background:rgba(255,255,255,0.85);backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid rgba(0,0,0,0.06);-webkit-backdrop-filter:blur(20px) saturate(180%)}
+.h-logo{font-size:24px;line-height:1}
+.h-name{font-size:15px;font-weight:700;letter-spacing:-0.3px;color:var(--t1)}
+.h-brand{color:var(--brand)}
+.h-sub{font-size:11px;color:var(--t3);font-weight:400;margin-top:1px}
+.h-sep{width:1px;height:24px;background:var(--border);margin:0 6px}
+.h-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.h-clock{font-size:12px;color:var(--t2);font-variant-numeric:tabular-nums;margin-right:4px}
+.h-sheets{display:inline-flex;align-items:center;gap:5px;background:rgba(0,113,227,0.08);
+  border:none;border-radius:8px;padding:7px 12px;
+  color:var(--blue);font-size:12px;font-weight:500;text-decoration:none;transition:all .2s}
+.h-sheets:hover{background:rgba(0,113,227,0.14)}
+.h-btn{display:inline-flex;align-items:center;gap:5px;background:var(--s2);border:none;
+  border-radius:8px;padding:7px 14px;color:var(--t1);font-size:12px;font-weight:500;
+  font-family:var(--font);cursor:pointer;transition:all .2s}
+.h-btn:hover{background:var(--s3)}
+.h-btn:active{transform:scale(0.97)}
+.h-btn.pri{background:var(--brand);color:#fff;box-shadow:0 2px 8px rgba(232,93,4,.25)}
+.h-btn.pri:hover{background:var(--brand2);box-shadow:0 4px 16px rgba(232,93,4,.35)}
 
-/* ── MAIN ── */
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
-.topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--sidebar);}
-.page-title{font-size:16px;font-weight:700;letter-spacing:-.02em;}
-.page-sub{font-size:11px;color:var(--t2);margin-top:2px;}
-.top-actions{display:flex;gap:8px;align-items:center;}
-.top-btn{display:flex;align-items:center;gap:5px;padding:6px 14px;border-radius:7px;font-size:11px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--t2);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;}
-.top-btn:hover{border-color:var(--border2);color:#fff;}
-.top-btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
-.top-btn.primary:hover{background:#ff6a0d;box-shadow:0 0 14px var(--brand-glow);}
-.spin-icon{display:inline-block;}
-.spin-icon.spinning{animation:spin .7s linear infinite;}
+/* STATUS BAR */
+#sbar{display:flex;align-items:center;gap:10px;padding:8px 24px;
+  background:rgba(255,255,255,0.6);border-bottom:1px solid rgba(0,0,0,0.04);font-size:12px}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--t3);flex-shrink:0}
+.ldot.on{background:var(--green);animation:blink 3s ease-in-out infinite}
+.ldot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+#ltxt{color:var(--t2);font-size:12px}
+.sbar-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.yr-lbl{color:var(--t3);font-size:11px;font-weight:500}
+.yr-n{font-size:13px;font-weight:700;color:var(--t1);min-width:40px;text-align:center;letter-spacing:-0.3px}
+.yr-btn{background:none;border:1px solid var(--border);border-radius:6px;color:var(--t2);
+  width:24px;height:24px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;line-height:1}
+.yr-btn:hover{background:var(--s3);border-color:var(--t3);color:var(--t1)}
 
-.panels{flex:1;overflow-y:auto;padding:20px 24px;}
-.panels::-webkit-scrollbar{width:4px;}
-.panels::-webkit-scrollbar-track{background:transparent;}
-.panels::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+/* TABS */
+#tabs{display:flex;padding:0 20px;background:rgba(255,255,255,0.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,0,0,0.06);position:sticky;top:56px;z-index:99;overflow-x:auto;gap:2px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{padding:12px 16px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;
+  background:none;border:none;border-bottom:2px solid transparent;white-space:nowrap;
+  transition:all .2s;font-family:var(--font);flex-shrink:0;letter-spacing:-0.1px}
+.tab:hover{color:var(--t1)}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
 
-.panel{display:none;}
-.panel.active{display:block;}
+/* CONTENT */
+#content{padding:24px;flex:1;max-width:1600px;width:100%;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
 
-/* ── ALERT ── */
-.alert{padding:10px 14px;border-radius:var(--radius-sm);font-size:11px;margin-bottom:16px;display:flex;align-items:flex-start;gap:8px;border:1px solid;}
-.alert-warn{background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2);color:var(--amber);}
-.alert a{color:inherit;font-weight:700;}
+/* KPI GRIDS */
+.kg4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.kg5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
 
-/* ── KPI ROW ── */
-.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
-.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 14px;position:relative;overflow:hidden;transition:border-color .2s,transform .15s;}
-.kpi-card:hover{border-color:var(--border2);transform:translateY(-1px);}
-.kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
-.kpi-rev::after{background:linear-gradient(90deg,var(--blue),transparent);}
-.kpi-cogs::after{background:linear-gradient(90deg,var(--pink),transparent);}
-.kpi-gp::after{background:linear-gradient(90deg,var(--teal),transparent);}
-.kpi-net::after{background:linear-gradient(90deg,var(--brand),transparent);}
-.kpi-net.loss::after{background:linear-gradient(90deg,var(--pink),transparent);}
-.kpi-cash::after{background:linear-gradient(90deg,#38bdf8,transparent);}
-.kpi-opex::after{background:linear-gradient(90deg,var(--purple),transparent);}
-.kpi-lbl{font-size:10px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
-.kpi-val{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1;margin-bottom:4px;}
-.kpi-sub{font-size:10px;color:var(--t3);margin-bottom:10px;}
-.kpi-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.03em;}
-.kpi-spark{height:44px;position:relative;margin-top:8px;}
+/* KPI CARD */
+.kc{background:var(--s1);border-radius:var(--r);padding:20px 20px 0;
+  position:relative;overflow:hidden;display:flex;flex-direction:column;
+  min-height:136px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s;
+  border:1px solid rgba(0,0,0,0.04)}
+.kc:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.kc-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r) var(--r) 0 0;
+  background:var(--kc,var(--brand))}
+.kc-lbl{font-size:11px;font-weight:600;letter-spacing:0.2px;text-transform:uppercase;
+  color:var(--t3);margin-bottom:10px;margin-top:4px}
+.kc-val{font-size:22px;font-weight:700;color:var(--t1);line-height:1;margin-bottom:4px;
+  letter-spacing:-0.5px;font-variant-numeric:tabular-nums}
+.kc-sub{font-size:12px;color:var(--t2);flex:1;padding-bottom:10px}
+.kc-sp{height:40px;margin:0 -20px;margin-top:auto}
 
-/* ── GAUGE ROW ── */
-.gauge-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;}
-.gauge-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;align-items:center;gap:16px;transition:border-color .2s;}
-.gauge-card:hover{border-color:var(--border2);}
-.gauge-info{flex:1;}
-.gauge-lbl{font-size:10px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;}
-.gauge-val{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1;}
-.gauge-sub{font-size:10px;color:var(--t3);margin-top:4px;}
-.gauge-chart-wrap{width:90px;height:52px;position:relative;flex-shrink:0;}
-.gauge-center{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;font-weight:700;color:var(--t2);}
+/* GAUGE CARD */
+.gc{background:var(--s1);border-radius:var(--r);padding:18px;
+  display:flex;flex-direction:column;align-items:center;position:relative;
+  overflow:hidden;min-height:136px;justify-content:center;
+  box-shadow:var(--shadow);border:1px solid rgba(0,0,0,0.04);
+  transition:box-shadow .2s,transform .2s}
+.gc:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.gc-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r) var(--r) 0 0;
+  background:var(--gc,var(--blue))}
+.gc-lbl{font-size:11px;font-weight:600;letter-spacing:0.2px;text-transform:uppercase;
+  color:var(--t3);margin-bottom:10px;margin-top:4px;align-self:flex-start}
+.gw{position:relative;width:120px;height:64px}
+.gw canvas{position:absolute;top:-56px;left:0;width:120px!important;height:120px!important}
+.gp{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  font-size:18px;font-weight:700;color:var(--t1);white-space:nowrap;letter-spacing:-0.5px}
+.gc-desc{font-size:11px;color:var(--t3);margin-top:10px;text-align:center}
 
-/* ── CHARTS ── */
-.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
-.chart-row.single{grid-template-columns:1fr;}
-.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:border-color .2s;}
-.chart-card:hover{border-color:var(--border2);}
-.chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
-.chart-title{font-size:12px;font-weight:600;color:var(--t1);letter-spacing:-.01em;}
-.chart-sub{font-size:10px;color:var(--t3);margin-top:2px;}
-.chart-legend{display:flex;gap:12px;flex-wrap:wrap;}
-.leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--t2);}
-.leg-dot{width:8px;height:3px;border-radius:2px;flex-shrink:0;}
-.leg-circle{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-.chart-wrap{position:relative;height:200px;}
-.chart-wrap.tall{height:250px;}
-.chart-wrap.short{height:160px;}
+/* CHART GRID */
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.cc{background:var(--s1);border-radius:var(--r);padding:22px;
+  box-shadow:var(--shadow);border:1px solid rgba(0,0,0,0.04)}
+.cc-t{font-size:14px;font-weight:600;color:var(--t1);margin-bottom:3px;letter-spacing:-0.2px}
+.cc-s{font-size:12px;color:var(--t3);margin-bottom:18px}
+.cc-w{height:200px;position:relative}
 
-/* ── TABLES ── */
-.table-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;}
-.table-head-row{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);}
-.table-title{font-size:12px;font-weight:600;color:var(--t1);}
-.table-wrap{overflow-x:auto;}
-table{width:100%;border-collapse:collapse;font-size:12px;}
-th{padding:9px 14px;font-size:9px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
-th.r{text-align:right;}
-td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--t2);white-space:nowrap;}
-td.r{text-align:right;}
-tr:last-child td{border-bottom:none;}
-tr:hover td{background:rgba(255,255,255,0.02);color:var(--t1);}
-.tr-section td{background:rgba(232,93,4,0.06);color:var(--brand);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;}
-.tr-sub td{background:rgba(255,255,255,0.03);font-weight:600;color:var(--t1);}
-.tr-total td{background:rgba(255,255,255,0.04);font-weight:700;color:var(--t1);border-top:1px solid var(--border);}
-.tr-result td{font-weight:800;font-size:13px;}
-.pos{color:var(--teal);font-weight:600;}
-.neg{color:var(--pink);font-weight:600;}
-.muted{color:var(--t3);}
+/* TABLE CARD */
+.tc{background:var(--s1);border-radius:var(--r);padding:22px;margin-bottom:12px;
+  overflow-x:auto;box-shadow:var(--shadow);border:1px solid rgba(0,0,0,0.04)}
+.tc-t{font-size:15px;font-weight:600;color:var(--t1);margin-bottom:18px;letter-spacing:-0.3px}
+.dt{width:100%;border-collapse:collapse;font-size:13px}
+.dt th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;letter-spacing:0.3px;
+  text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--border);white-space:nowrap}
+.dt td{padding:11px 14px;border-bottom:1px solid rgba(0,0,0,0.04);
+  color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dt tr:last-child td{border-bottom:none}
+.dt tbody tr:hover td{background:rgba(0,0,0,0.015);color:var(--t1)}
+.dt td:first-child{color:var(--t1);font-weight:500}
+.pos{color:var(--green)!important}
+.neg{color:var(--red)!important}
+.tot td{border-top:1px solid var(--border)!important;font-weight:700!important;
+  color:var(--t1)!important;background:rgba(0,0,0,0.015)!important}
+.sec td{padding:10px 14px 6px!important;font-size:10px!important;font-weight:700!important;
+  letter-spacing:0.8px!important;text-transform:uppercase!important;
+  color:var(--t3)!important;background:rgba(0,0,0,0.015)!important;border-bottom:none!important}
 
-/* ── PAYROLL CARDS ── */
-.emp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
-.emp-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;transition:border-color .2s;}
-.emp-card:hover{border-color:var(--border2);}
-.emp-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;margin:0 auto 10px;color:#fff;}
-.emp-name{font-size:12px;font-weight:700;color:var(--t1);}
-.emp-total{font-size:18px;font-weight:800;color:var(--brand);margin-top:4px;letter-spacing:-.02em;}
-.emp-sub{font-size:10px;color:var(--t3);margin-top:3px;}
-
-/* ── MODAL ── */
-.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:300;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
-.modal-overlay.open{display:flex;}
-.modal{background:#1e2540;border:1px solid var(--border2);border-radius:16px;padding:24px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,0.5);}
-.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
-.modal-hdr h2{font-size:14px;font-weight:700;}
-.modal-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--t2);padding:2px 6px;border-radius:4px;}
-.modal-close:hover{background:rgba(255,255,255,0.07);color:#fff;}
-.modal-step{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;}
-.modal-step-title{font-size:11px;font-weight:700;color:var(--t1);margin-bottom:8px;display:flex;align-items:center;gap:7px;}
-.snum{width:20px;height:20px;background:var(--brand);color:#fff;border-radius:50%;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.step-info{font-size:11px;color:var(--t2);line-height:1.6;margin-bottom:8px;}
-.step-info code{background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:10px;}
-.modal-textarea{width:100%;height:80px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11px;font-family:monospace;resize:vertical;outline:none;color:#fff;}
-.modal-textarea:focus{border-color:var(--brand);}
-.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
-.mbtn{padding:8px 18px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .15s;}
-.mbtn-p{background:var(--brand);color:#fff;}.mbtn-p:hover{background:#ff6a0d;}
-.mbtn-g{background:rgba(255,255,255,0.07);color:var(--t1);border:1px solid var(--border);}.mbtn-g:hover{background:rgba(255,255,255,0.1);}
-.modal-msg{padding:9px 12px;border-radius:6px;font-size:11px;margin-top:10px;display:none;}
-.modal-msg.ok{background:var(--green-dim);border:1px solid rgba(16,185,129,0.25);color:var(--green);}
-.modal-msg.err{background:var(--pink-dim);border:1px solid rgba(255,107,138,0.25);color:var(--pink);}
-
-/* ── SCROLLBAR ── */
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:2px;}
+@media(max-width:1200px){.kg4{grid-template-columns:repeat(2,1fr)}.kg5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){.cg2{grid-template-columns:1fr}.kg5{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 
-<!-- PASSWORD SCREEN -->
+<!-- PASSWORD -->
 <div id="pw-screen">
   <div class="pw-box">
-    <div class="pw-logo">🍔</div>
-    <div class="pw-company">SAZ EATS</div>
-    <div class="pw-sub">Financial Analytics · Partner Access</div>
-    <input id="pw-input" class="pw-input" type="password" placeholder="Enter password"
-      onkeydown="if(event.key==='Enter')checkPassword()" autocomplete="current-password"/>
-    <button class="pw-btn" onclick="checkPassword()">Access Dashboard →</button>
-    <div class="pw-error" id="pw-error"></div>
-    <div class="pw-foot">🔒 Confidential · SAZ Eats Internal Use</div>
+    <span class="pw-logo">🍔</span>
+    <div class="pw-title">SAZ <span class="pw-brand">Eats</span></div>
+    <div class="pw-sub">Financial Intelligence Dashboard</div>
+    <input type="password" id="pw-in" class="pw-input" placeholder="Access code"
+      onkeydown="if(event.key==='Enter')doPw()">
+    <button class="pw-btn" onclick="doPw()">Unlock Dashboard</button>
+    <div class="pw-err" id="pw-err"></div>
   </div>
 </div>
 
-<!-- LOADING OVERLAY -->
-<div id="loading-overlay" class="hidden">
-  <div class="spinner"></div>
-  <div class="load-t">SAZ Eats Dashboard</div>
-  <div class="load-s" id="load-msg">Fetching latest data from Google Sheets…</div>
-</div>
-
-<!-- PASTE MODAL -->
-<div class="modal-overlay" id="paste-modal" onclick="if(event.target===this)closePaste()">
-  <div class="modal">
-    <div class="modal-hdr">
-      <h2>📋 Manually Update Data</h2>
-      <button class="modal-close" onclick="closePaste()">✕</button>
-    </div>
-    <div class="modal-step">
-      <div class="modal-step-title"><span class="snum">1</span>IS (Income Statement) tab — Required</div>
-      <div class="step-info">Open Google Sheets → click <strong>IS</strong> tab → <code>Ctrl+A</code> → <code>Ctrl+C</code> → paste below:</div>
-      <textarea id="paste-is" class="modal-textarea" placeholder="Paste IS sheet here…"></textarea>
-    </div>
-    <div class="modal-step">
-      <div class="modal-step-title"><span class="snum">2</span>Cash Flow tab <span style="font-weight:400;color:var(--t3)">(optional)</span></div>
-      <div class="step-info">Click <strong>Cash Flow</strong> tab → <code>Ctrl+A</code> → <code>Ctrl+C</code> → paste below:</div>
-      <textarea id="paste-cf" class="modal-textarea" placeholder="Paste Cash Flow sheet here…"></textarea>
-    </div>
-    <div class="modal-step">
-      <div class="modal-step-title"><span class="snum">3</span>Payroll Log tab <span style="font-weight:400;color:var(--t3)">(optional)</span></div>
-      <div class="step-info">Click <strong>Payroll Log</strong> tab → <code>Ctrl+A</code> → <code>Ctrl+C</code> → paste below:</div>
-      <textarea id="paste-pl" class="modal-textarea" placeholder="Paste Payroll Log sheet here…"></textarea>
-    </div>
-    <div id="modal-msg" class="modal-msg"></div>
-    <div class="modal-footer">
-      <button class="mbtn mbtn-g" onclick="closePaste()">Cancel</button>
-      <button class="mbtn mbtn-p" onclick="applyPaste()">✅ Update Dashboard</button>
-    </div>
-  </div>
+<!-- LOADING -->
+<div id="loading" class="hidden">
+  <div class="ld-ring"></div>
+  <div class="ld-lbl">Syncing with Google Sheets…</div>
 </div>
 
 <!-- APP -->
-<div class="app">
-
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="sb-brand">
-      <div class="sb-logo">🍔</div>
-      <div class="sb-name">SAZ Eats</div>
-      <div class="sb-tagline">Financial Dashboard</div>
+<div id="app">
+  <header id="hdr">
+    <span class="h-logo">🍔</span>
+    <div>
+      <div class="h-name">SAZ <span class="h-brand">Eats</span></div>
+      <div class="h-sub">Financial Dashboard</div>
     </div>
-    <nav class="sb-nav">
-      <div class="sb-section">Analytics</div>
-      <div class="nav-item active" onclick="go('overview')">
-        <span class="nav-icon">📊</span>Overview
-      </div>
-      <div class="nav-item" onclick="go('pnl')">
-        <span class="nav-icon">📋</span>P&amp;L Statement
-      </div>
-      <div class="nav-item" onclick="go('cashflow')">
-        <span class="nav-icon">🏦</span>Cash Flow
-      </div>
-      <div class="nav-item" onclick="go('payroll')">
-        <span class="nav-icon">👥</span>Payroll
-      </div>
-      <div class="nav-item" onclick="go('opex')">
-        <span class="nav-icon">💼</span>OPEX Detail
-      </div>
-    </nav>
-    <div class="sb-bottom">
-      <div class="sync-row">
-        <div class="sync-dot offline" id="sb-dot"></div>
-        <div class="sync-txt" id="sb-sync">Loading…</div>
-      </div>
-      <div class="year-ctrl">
-        <span class="year-label">Year</span>
-        <div class="year-nav">
-          <button class="yr-btn" onclick="changeYear(-1)">‹</button>
-          <span class="yr-val" id="year-display">2026</span>
-          <button class="yr-btn" onclick="changeYear(1)">›</button>
-        </div>
-      </div>
-      <div class="sb-actions">
-        <button class="sb-btn" onclick="openPaste()">📋 Manual</button>
-        <button class="sb-btn primary" id="refresh-btn" onclick="fetchData(true)">
-          <span class="spin-icon" id="refresh-icon">↻</span> Refresh
-        </button>
-        <button class="sb-btn" onclick="logout()" title="Lock">🔒</button>
-      </div>
+    <div class="h-sep"></div>
+    <div class="h-right">
+      <span class="h-clock" id="hdr-clk"></span>
+      <a class="h-sheets" href="https://docs.google.com/spreadsheets/d/12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE"
+         target="_blank" rel="noopener">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+        Open in Sheets ↗
+      </a>
+      <button class="h-btn" onclick="showPaste()">Manual</button>
+      <button class="h-btn pri" onclick="doRefresh()">↻ Refresh</button>
+      <button class="h-btn" onclick="doLock()">🔒</button>
     </div>
-  </aside>
+  </header>
 
-  <!-- MAIN -->
-  <main class="main">
-    <div class="topbar">
-      <div>
-        <div class="page-title" id="page-title">Overview</div>
-        <div class="page-sub" id="page-sub">Full year performance at a glance</div>
-      </div>
-      <div class="top-actions">
-        <span style="font-size:10px;color:var(--t3)" id="sync-status">—</span>
-      </div>
+  <div id="sbar">
+    <div class="ldot" id="ldot"></div>
+    <span id="ltxt">Initializing…</span>
+    <div class="sbar-r">
+      <span class="yr-lbl">Year</span>
+      <button class="yr-btn" onclick="changeYear(-1)">‹</button>
+      <div class="yr-n" id="yr-n">2026</div>
+      <button class="yr-btn" onclick="changeYear(1)">›</button>
     </div>
+  </div>
 
-    <div class="panels" id="panels-wrap">
-      <div id="top-alert" style="display:none;margin-top:0;margin-bottom:14px;"></div>
+  <nav id="tabs">
+    <button class="tab active" onclick="goTab('ov',this)">Overview</button>
+    <button class="tab" onclick="goTab('pnl',this)">P&amp;L Statement</button>
+    <button class="tab" onclick="goTab('cf',this)">Cash Flow</button>
+    <button class="tab" onclick="goTab('pay',this)">Payroll</button>
+    <button class="tab" onclick="goTab('opex',this)">OPEX Detail</button>
+  </nav>
 
-      <!-- ═══ OVERVIEW ═══ -->
-      <div id="panel-overview" class="panel active">
+  <div id="content">
+    <div class="panel active" id="p-ov">
+      <div class="kg4" id="kg4"></div>
+      <div class="kg5" id="kg5"></div>
+      <div class="cg2" id="cg2"></div>
+      <div class="tc"><div class="tc-t">Monthly Performance · <span class="yt">2026</span></div><div id="mt"></div></div>
+    </div>
+    <div class="panel" id="p-pnl">
+      <div class="tc"><div class="tc-t">Income Statement · <span class="yt">2026</span></div><div id="pnl-t"></div></div>
+    </div>
+    <div class="panel" id="p-cf">
+      <div class="tc"><div class="tc-t">Cash Flow Statement · <span class="yt">2026</span></div><div id="cf-t"></div></div>
+    </div>
+    <div class="panel" id="p-pay">
+      <div class="tc"><div class="tc-t">Payroll Log</div><div id="pay-t"></div></div>
+    </div>
+    <div class="panel" id="p-opex">
+      <div class="tc"><div class="tc-t">OPEX Breakdown · <span class="yt">2026</span></div><div id="opex-t"></div></div>
+    </div>
+  </div>
+</div>
 
-        <div class="kpi-row" id="kpi-overview"></div>
-
-        <div class="gauge-row">
-          <div class="gauge-card">
-            <div class="gauge-info">
-              <div class="gauge-lbl">Gross Profit Margin</div>
-              <div class="gauge-val" id="gv-gpm" style="color:var(--teal);">—</div>
-              <div class="gauge-sub">Revenue less COGS</div>
-            </div>
-            <div class="gauge-chart-wrap"><canvas id="g-gpm"></canvas><div class="gauge-center" id="gc-gpm"></div></div>
-          </div>
-          <div class="gauge-card">
-            <div class="gauge-info">
-              <div class="gauge-lbl">OPEX Ratio</div>
-              <div class="gauge-val" id="gv-oer" style="color:var(--purple);">—</div>
-              <div class="gauge-sub">OPEX as % of revenue</div>
-            </div>
-            <div class="gauge-chart-wrap"><canvas id="g-oer"></canvas><div class="gauge-center" id="gc-oer"></div></div>
-          </div>
-          <div class="gauge-card">
-            <div class="gauge-info">
-              <div class="gauge-lbl">Net Profit Margin</div>
-              <div class="gauge-val" id="gv-npm">—</div>
-              <div class="gauge-sub">Bottom line efficiency</div>
-            </div>
-            <div class="gauge-chart-wrap"><canvas id="g-npm"></canvas><div class="gauge-center" id="gc-npm"></div></div>
-          </div>
-        </div>
-
-        <div class="chart-row">
-          <div class="chart-card">
-            <div class="chart-header">
-              <div>
-                <div class="chart-title">Revenue · COGS · Gross Profit Margin</div>
-                <div class="chart-sub">Monthly breakdown with margin trend</div>
-              </div>
-              <div class="chart-legend">
-                <div class="leg-item"><div class="leg-dot" style="background:var(--blue);"></div>Revenue</div>
-                <div class="leg-item"><div class="leg-dot" style="background:var(--pink);"></div>COGS</div>
-                <div class="leg-item"><div class="leg-circle" style="background:var(--brand);"></div>GP%</div>
-              </div>
-            </div>
-            <div class="chart-wrap"><canvas id="c-rev-cogs"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header">
-              <div>
-                <div class="chart-title">Gross Profit · OPEX · Net Margin</div>
-                <div class="chart-sub">Profitability vs operating costs</div>
-              </div>
-              <div class="chart-legend">
-                <div class="leg-item"><div class="leg-dot" style="background:var(--teal);"></div>Gross Profit</div>
-                <div class="leg-item"><div class="leg-dot" style="background:var(--pink);"></div>OPEX</div>
-                <div class="leg-item"><div class="leg-circle" style="background:var(--brand);"></div>Net%</div>
-              </div>
-            </div>
-            <div class="chart-wrap"><canvas id="c-gp-opex"></canvas></div>
-          </div>
-        </div>
-
-        <div class="table-card">
-          <div class="table-head-row"><div class="table-title">Monthly Performance Summary</div></div>
-          <div class="table-wrap"><table id="t-summary"></table></div>
-        </div>
-      </div>
-
-      <!-- ═══ P&L ═══ -->
-      <div id="panel-pnl" class="panel">
-        <div class="table-card">
-          <div class="table-head-row"><div class="table-title">Income Statement — Full Year <span id="pnl-year">2026</span></div></div>
-          <div class="table-wrap"><table id="t-pnl"></table></div>
-        </div>
-        <div class="chart-row">
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">Gross Profit % vs Net Margin %</div></div>
-            <div class="chart-wrap"><canvas id="c-margins"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">Net Profit / Loss by Month</div></div>
-            <div class="chart-wrap"><canvas id="c-net-bar"></canvas></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ CASH FLOW ═══ -->
-      <div id="panel-cashflow" class="panel">
-        <div class="kpi-row" id="kpi-cf" style="grid-template-columns:repeat(3,1fr);"></div>
-        <div class="chart-row single">
-          <div class="chart-card">
-            <div class="chart-header">
-              <div><div class="chart-title">Cash Balance Over Time</div><div class="chart-sub">Opening · Closing · Cash In · Cash Out</div></div>
-              <div class="chart-legend">
-                <div class="leg-item"><div class="leg-dot" style="background:#38bdf8;"></div>Balance</div>
-                <div class="leg-item"><div class="leg-dot" style="background:var(--teal);"></div>Cash In</div>
-                <div class="leg-item"><div class="leg-dot" style="background:var(--pink);"></div>Cash Out</div>
-              </div>
-            </div>
-            <div class="chart-wrap tall"><canvas id="c-cashflow"></canvas></div>
-          </div>
-        </div>
-        <div class="table-card">
-          <div class="table-head-row"><div class="table-title">Cash Flow Detail</div></div>
-          <div class="table-wrap"><table id="t-cashflow"></table></div>
-        </div>
-      </div>
-
-      <!-- ═══ PAYROLL ═══ -->
-      <div id="panel-payroll" class="panel">
-        <div class="kpi-row" id="kpi-pay" style="grid-template-columns:repeat(2,1fr);"></div>
-        <div class="emp-grid" id="emp-cards"></div>
-        <div class="chart-row">
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">Monthly Payroll by Employee</div></div>
-            <div class="chart-wrap tall"><canvas id="c-pay-bar"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">Payroll Distribution</div></div>
-            <div class="chart-wrap tall"><canvas id="c-pay-pie"></canvas></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ OPEX ═══ -->
-      <div id="panel-opex" class="panel">
-        <div class="table-card">
-          <div class="table-head-row"><div class="table-title">OPEX Breakdown — Full Year</div></div>
-          <div class="table-wrap"><table id="t-opex"></table></div>
-        </div>
-        <div class="chart-row">
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">OPEX Categories</div></div>
-            <div class="chart-wrap"><canvas id="c-opex-bar"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header"><div class="chart-title">OPEX Share</div></div>
-            <div class="chart-wrap"><canvas id="c-opex-pie"></canvas></div>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- /panels -->
-  </main>
-</div><!-- /app -->
+<!-- PASTE MODAL -->
+<div id="pm" style="display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(245,245,247,0.7);backdrop-filter:blur(30px) saturate(180%);
+  align-items:center;justify-content:center">
+  <div style="background:rgba(255,255,255,0.95);backdrop-filter:blur(40px);
+    border:1px solid rgba(0,0,0,0.08);border-radius:20px;padding:32px;
+    width:600px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.15)">
+    <div style="font-size:17px;font-weight:700;letter-spacing:-0.4px;margin-bottom:6px">Manual Data Entry</div>
+    <div style="font-size:13px;color:var(--t2);margin-bottom:20px">Open your Google Sheet → select all data on the tab → copy → paste below</div>
+    <select id="ps-sh" style="width:100%;background:var(--s2);border:1px solid var(--border);
+      border-radius:10px;padding:10px 14px;color:var(--t1);font-family:var(--font);font-size:14px;
+      margin-bottom:12px;-webkit-appearance:none;outline:none">
+      <option value="is">Income Statement (IS tab)</option>
+      <option value="cf">Cash Flow</option>
+      <option value="payroll">Payroll Log</option>
+    </select>
+    <textarea id="ps-d" style="width:100%;height:180px;background:var(--s2);
+      border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+      color:var(--t1);font-family:monospace;font-size:11px;resize:vertical;outline:none"
+      placeholder="Paste spreadsheet data here…"></textarea>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button onclick="applyPaste()" style="flex:1;background:var(--brand);border:none;
+        border-radius:10px;padding:12px;color:#fff;font-weight:600;cursor:pointer;
+        font-family:var(--font);font-size:14px;box-shadow:0 4px 16px rgba(232,93,4,.3)">Apply</button>
+      <button onclick="closePaste()" style="flex:1;background:var(--s2);border:1px solid var(--border);
+        border-radius:10px;padding:12px;color:var(--t1);cursor:pointer;font-family:var(--font);font-size:14px">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <script>
-// ═══ CONFIG ═══
-const PASSWORD = 'PapaBurger2026';
-const AUTH_KEY = 'pb_auth_v1';
-const SHEET_ID = '12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE';
-const BASE = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&sheet=`;
+// ═══ CONFIG ═══════════════════════════════════════
+const PWD  = 'PapaBurger2026';
+const AK   = 'pb_auth_v1';
+const SID  = '12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE';
+const BASE = `https://docs.google.com/spreadsheets/d/${SID}/export?format=csv&sheet=`;
 const URLS = { is: BASE+'IS', cf: BASE+'Cash%20Flow', payroll: BASE+'Payroll%20Log' };
+const MO      = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MO_FULL = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 
-let selectedYear = 2026;
+// ═══ STATE ════════════════════════════════════════
+let yr = 2026;
+let rawCSV = { is:'', cf:'', payroll:'' };
+let IS=null, CF=null, PAY=null, CHS={};
 
-// ═══ FALLBACK DATA ═══
-const FALLBACK = {
-  monthly:[
-    {m:'Jan',rev:205367,cogs:129191.29,gp:76175.71,opex:57343.85,net:18831.86},
-    {m:'Feb',rev:133472,cogs:87142.44,gp:46329.56,opex:48377.69,net:-2048.13},
-    {m:'Mar',rev:159062,cogs:97230.55,gp:61831.45,opex:47073.82,net:14757.63},
-    {m:'Apr',rev:123247,cogs:75056.25,gp:48190.75,opex:49570.73,net:-1379.98},
-    {m:'May',rev:2142,cogs:1302.38,gp:839.62,opex:18326.65,net:-17487.03},
-  ],
-  opexMonthly:{
-    'Payroll':[36600,30450,32450,31100,16200],
-    'Shipping Fees':[5510,5224,90,2530,0],
-    'Non-Inventory':[8440,4755,6030.12,6998.20,0],
-    'POS System':[1962.85,1962.85,1962.85,1962.85,1962.85],
-    'Internet':[1349,1349,1349,1349,0],
-    'Rent':[0,0,0,0,0],
-    'Utilities':[0,2927.84,4230.85,4990.58,0],
-    'Maintenance':[0,0,0,0,0],
-    'Tax':[0,0,0,0,0],
-    'Accountant Fees':[0,0,0,0,0],
-    'Miscellaneous':[3482,1709,961,640.10,163.80],
-  },
-  cashflow:[
-    {period:'Dec 2025',open:186986.21,cashIn:58022,cashOut:67200.86,close:177807.35,cumPL:-9178.86},
-    {period:'Jan 2026',open:177807.35,cashIn:205367,cashOut:220651.06,close:162523.29,cumPL:-24462.92},
-    {period:'Feb 2026',open:162523.29,cashIn:133472,cashOut:225048.44,close:70946.85,cumPL:-116039.36},
-    {period:'Mar 2026',open:70946.85,cashIn:159062,cashOut:84192.15,close:145816.70,cumPL:-41169.51},
-    {period:'Apr 2026',open:145816.70,cashIn:123247,cashOut:127640.11,close:141423.59,cumPL:-45562.62},
-    {period:'May 2026',open:141423.59,cashIn:2142,cashOut:46198.07,close:97367.52,cumPL:-89618.69},
-  ],
-  employees:{
-    'Elaine':{total:54625,monthly:[12875,12500,12150,11250,5850]},
-    'Janella':{total:55525,monthly:[11975,12050,13050,11250,7200]},
-    'Zaira':{total:25000,monthly:[10000,5000,5000,5000,0]},
-    'Jan Marie':{total:11650,monthly:[1750,900,2250,3600,3150]},
-  }
-};
-let DATA = JSON.parse(JSON.stringify(FALLBACK));
-
-const ML = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const EMP_COLORS = ['#e85d04','#4d9fff','#2cd9c5','#a78bfa'];
-const PALETTE = ['#e85d04','#4d9fff','#2cd9c5','#a78bfa','#ff6b8a','#f59e0b','#10b981','#6366f1'];
-const charts = {};
-
-// ═══ HELPERS ═══
-const fmt = n=>'₱'+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtK = n=>Math.abs(n)>=1000000?'₱'+(n/1000000).toFixed(2)+'M':Math.abs(n)>=1000?'₱'+(n/1000).toFixed(0)+'K':fmt(n);
-const pNum = s=>parseFloat(String(s||0).replace(/[₱,%\s]/g,'').replace(/,/g,''))||0;
-const totals = ()=>{ const m=DATA.monthly; return {rev:m.reduce((s,r)=>s+r.rev,0),cogs:m.reduce((s,r)=>s+r.cogs,0),gp:m.reduce((s,r)=>s+r.gp,0),opex:m.reduce((s,r)=>s+r.opex,0),net:m.reduce((s,r)=>s+r.net,0)}; };
-
-function csvLine(line){ const r=[];let cur='',inQ=false; for(const ch of line){if(ch==='"'){inQ=!inQ;}else if(ch===','&&!inQ){r.push(cur.trim());cur='';}else cur+=ch;} r.push(cur.trim());return r; }
-function getDelim(text){ const s=text.split('\n').slice(0,15).join('\n'); return(s.match(/\t/g)||[]).length>(s.match(/,(?![0-9])/g)||[]).length?'\t':','; }
-function splitLine(line,delim){ if(delim==='\t')return line.split('\t').map(s=>s.trim().replace(/^"|"$/g,'')); return csvLine(line); }
-function mkChart(id,cfg){ if(charts[id])charts[id].destroy(); const el=document.getElementById(id); if(!el)return; charts[id]=new Chart(el,cfg); }
-
-const CHART_DEFAULTS = {
-  color:'rgba(255,255,255,0.7)',
-  borderColor:'rgba(255,255,255,0.06)',
-  gridColor:'rgba(255,255,255,0.05)',
-};
-
-// ═══ AUTH ═══
-function checkPassword(){
-  const v=document.getElementById('pw-input').value;
-  const err=document.getElementById('pw-error');
-  if(v===PASSWORD){
-    localStorage.setItem(AUTH_KEY,'1');
-    document.getElementById('pw-screen').classList.add('hidden');
-    fetchData(false);
+// ═══ AUTH ════════════════════════════════════════
+function doPw() {
+  if (document.getElementById('pw-in').value === PWD) {
+    localStorage.setItem(AK,'1');
+    document.getElementById('pw-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    doRefresh();
   } else {
-    err.textContent='Incorrect password. Please try again.';
-    document.getElementById('pw-input').value='';
-    document.getElementById('pw-input').focus();
+    document.getElementById('pw-err').textContent='Incorrect access code';
+    document.getElementById('pw-in').value='';
   }
 }
-function logout(){
-  localStorage.removeItem(AUTH_KEY);
-  document.getElementById('pw-screen').classList.remove('hidden');
-  document.getElementById('pw-input').value='';
-  document.getElementById('pw-error').textContent='';
+function doLock() { localStorage.removeItem(AK); location.reload(); }
+
+// ═══ CLOCK ════════════════════════════════════════
+function tick() {
+  const n=new Date();
+  document.getElementById('hdr-clk').textContent=
+    n.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})+
+    ' · '+n.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(tick,1000); tick();
+
+// ═══ CSV UTILS ════════════════════════════════════
+function delim(t){const f=(t||'').split('\n')[0];return f.split('\t').length>f.split(',').length?'\t':',';}
+function splitL(l,d){const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"')q=!q;else if(ch===d&&!q){r.push(c.trim());c='';}else c+=ch;}r.push(c.trim());return r;}
+function parseCSV(t){if(!t)return[];const d=delim(t);return t.split('\n').filter(r=>r.trim()).map(r=>splitL(r,d));}
+function pn(s){if(s==null||s==='')return 0;const n=parseFloat(String(s).replace(/[₱,\s%]/g,''));return isNaN(n)?0:n;}
+function fmt(n,s=false){
+  if(s){const a=Math.abs(n);if(a>=1e6)return(n<0?'-':'')+'₱'+(a/1e6).toFixed(1)+'M';if(a>=1000)return(n<0?'-':'')+'₱'+(a/1000).toFixed(0)+'K';return'₱'+Math.round(n).toLocaleString('en-PH');}
+  return'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function pp(n){return n.toFixed(1)+'%';}
+
+// ═══ ROW FINDER ═══════════════════════════════════
+function findRow(rows,aliases){
+  const cl=s=>s.toLowerCase().replace(/[^a-z0-9\s\/&]/g,'').trim();
+  const al=aliases.map(cl);
+  for(const row of rows){const l=cl(row[0]||'');if(al.includes(l))return row.slice(1);}
+  for(const row of rows){const l=cl(row[0]||'');if(!l)continue;for(const a of al){if(l.startsWith(a)||a.startsWith(l))return row.slice(1);}}
+  for(const row of rows){const l=cl(row[0]||'');if(!l||l.length<3)continue;for(const a of al){if(l.includes(a)||a.includes(l))return row.slice(1);}}
+  return null;
 }
 
-// ═══ YEAR ═══
-function changeYear(d){
-  selectedYear=Math.max(2020,Math.min(2030,selectedYear+d));
-  document.getElementById('year-display').textContent=selectedYear;
-  document.getElementById('pnl-year').textContent=selectedYear;
-  renderCurrentTab();
-}
-
-// ═══ FETCH ═══
-async function fetchData(manual=false){
-  const btn=document.getElementById('refresh-btn');
-  const icon=document.getElementById('refresh-icon');
-  btn.disabled=true; icon.classList.add('spinning');
-  if(!manual){ document.getElementById('loading-overlay').classList.remove('hidden'); }
-  try {
-    const [isR,cfR,plR]=await Promise.allSettled([
-      fetch(URLS.is).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
-      fetch(URLS.cf).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
-      fetch(URLS.payroll).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}),
-    ]);
-    const isText=isR.status==='fulfilled'?isR.value:'';
-    const cfText=cfR.status==='fulfilled'?cfR.value:'';
-    const plText=plR.status==='fulfilled'?plR.value:'';
-    if(!isText||isText.length<50)throw new Error('no_data');
-    const nm=parseIS(isText);
-    if(!nm||nm.length===0)throw new Error('no_data');
-    DATA={monthly:nm,opexMonthly:parseOpexMonthly(isText),cashflow:cfText?parseCashFlow(cfText):DATA.cashflow,employees:plText?parseEmployees(plText):DATA.employees};
-    const now=new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
-    setStatus(true,'Live · '+now);
-    document.getElementById('sync-status').textContent=now;
-    document.getElementById('top-alert').style.display='none';
-    renderCurrentTab();
-  } catch(err){
-    setStatus(false,'Snapshot: 25 May 2026');
-    document.getElementById('sync-status').textContent='Snapshot data';
-    showAlert('warn','⚠️ Could not fetch live data from Google Sheets. <a href="#" onclick="openPaste();return false">Update manually →</a>');
-  } finally {
-    document.getElementById('loading-overlay').classList.add('hidden');
-    btn.disabled=false; icon.classList.remove('spinning');
-    renderCurrentTab();
+// ═══ MONTH COLUMN DETECTION ═══════════════════════
+function detectMoCols(headers){
+  const cols=[];
+  for(let i=1;i<headers.length;i++){
+    const h=(headers[i]||'').trim(); if(!h)continue;
+    const hl=h.toLowerCase();
+    const ym=h.match(/\b(20\d{2})\b/); const y=ym?parseInt(ym[1]):null;
+    let mi=MO.findIndex(m=>hl.startsWith(m.toLowerCase()));
+    if(mi<0)mi=MO_FULL.findIndex(m=>hl.startsWith(m));
+    if(mi<0){const nm=h.match(/^(\d{1,2})[\/\-]20\d{2}$/)||h.match(/^20\d{2}[\/\-](\d{1,2})$/);if(nm)mi=parseInt(nm[1])-1;}
+    if(mi>=0&&mi<=11)cols.push({ci:i,mi,y});
   }
+  return cols;
 }
 
-function setStatus(live,txt){
-  const dot=document.getElementById('sb-dot');
-  dot.className='sync-dot '+(live?'live':'offline');
-  document.getElementById('sb-sync').textContent=txt;
-}
-function showAlert(type,html){
-  const el=document.getElementById('top-alert');
-  el.className='alert alert-'+type; el.innerHTML=html; el.style.display='flex';
-}
-
-// ═══ PARSERS ═══
-function parseIS(text){
-  const delim=getDelim(text);const lines=text.split('\n');let revL,cogsL,opexL,netL;
-  for(const line of lines){
-    const p=splitLine(line,delim);const lbl=(p[1]||p[0]||'').toLowerCase().trim();
-    if(!revL&&lbl.includes('revenue')&&!lbl.includes('total')&&!lbl.includes('cost'))revL=p;
-    if(!cogsL&&lbl.includes('cost of goods'))cogsL=p;
-    if(!opexL&&(lbl.includes('total operating')||lbl.includes('total opex')))opexL=p;
-    if(!netL&&(lbl.includes('net profit')||lbl.includes('net p/l')||lbl.includes('net profit / loss')))netL=p;
+// ═══ IS PARSER ════════════════════════════════════
+function parseIS(csv){
+  if(!csv)return null;
+  const rows=parseCSV(csv); if(rows.length<2)return null;
+  const headers=rows[0];
+  let mc=detectMoCols(headers);
+  if(!mc.length&&rows.length>2){mc=detectMoCols(rows[1]);if(mc.length)rows.splice(1,1);}
+  const hasY=mc.some(c=>c.y!==null);
+  const filt=hasY?mc.filter(c=>c.y===null||c.y===yr):mc;
+  if(!filt.length){for(let i=1;i<=Math.min(12,headers.length-1);i++)filt.push({ci:i,mi:i-1,y:null});}
+  const idxs=filt.map(c=>c.ci), mos=filt.map(c=>c.mi);
+  const getV=aliases=>{
+    const row=findRow(rows,aliases);
+    if(!row)return mos.map(()=>0);
+    return idxs.map(i=>pn(row[i-1]));
+  };
+  const revenue=getV(['revenue','total revenue','net revenue','gross revenue',
+    'sales','total sales','net sales','gross sales','income','total income',
+    'revenues','turnover','total net sales','gross sales revenue']);
+  const cogs=getV(['cogs','cost of goods sold','cost of goods','cost of sales',
+    'cost of revenue','food cost','food costs','food & beverage cost',
+    'materials cost','direct cost','variable cost','cost of food',
+    'raw materials','cost of products sold','total cogs']);
+  let gp=getV(['gross profit','gross income','gross margin','gp',
+    'profit after cogs','contribution margin','gross profit/loss']);
+  if(gp.every(v=>v===0)&&revenue.some(v=>v!==0))gp=revenue.map((r,i)=>r-cogs[i]);
+  const OPEX_KW=['payroll','salaries','wages','salary','labor','staff cost',
+    'shipping','delivery fee','logistics','freight','non-inventory','supplies',
+    'consumables','packaging','pos system','point of sale','software','system fee',
+    'internet','broadband','connectivity','utilities','electricity','water','electric',
+    'miscellaneous','misc','other expenses','rent','insurance','marketing','advertising',
+    'depreciation','repairs','maintenance'];
+  const SKIP_KW=['revenue','sales','income','cogs','cost of goods','gross profit',
+    'gross income','total revenue','total sales','net profit','net income','net loss',
+    'bottom line','subtotal','net ','total opex','total operating','total expenses'];
+  const opexDetail={};
+  for(const row of rows){
+    const lbl=(row[0]||'').trim(); if(!lbl||lbl===headers[0])continue;
+    const ll=lbl.toLowerCase();
+    if(SKIP_KW.some(s=>ll.includes(s)))continue;
+    if(OPEX_KW.some(k=>ll.includes(k))){
+      const vals=idxs.map(i=>pn(row[i]));
+      if(vals.some(v=>v>0))opexDetail[lbl]=vals;
+    }
   }
-  if(!revL)return null;
-  let sc=2;
-  while(sc<revL.length&&isNaN(pNum(revL[sc]))&&pNum(revL[sc])===0&&revL[sc]&&!/^\d|^₱/.test(revL[sc].trim()))sc++;
-  if(sc>=revL.length)sc=2;
-  const monthly=[];const count=Math.min(12,revL.length-sc);
-  for(let i=0;i<count;i++){
-    const rev=pNum(revL[sc+i]),cogs=cogsL?pNum(cogsL[sc+i]):0,gp=rev-cogs,opex=opexL?pNum(opexL[sc+i]):0,net=netL?pNum(netL[sc+i]):gp-opex;
-    if(i<12)monthly.push({m:ML[i],rev,cogs,gp,opex,net});
+  let opex=getV(['total opex','total operating expenses','operating expenses',
+    'opex','total expenses','total overhead','overhead',
+    'operating costs','total operating cost','total op ex']);
+  if(opex.every(v=>v===0)&&Object.keys(opexDetail).length>0){
+    opex=mos.map((_,mi)=>Object.values(opexDetail).reduce((s,v)=>s+(v[mi]||0),0));
   }
-  return monthly.filter((_,i)=>i<5||monthly[i].opex>0).slice(0,12);
-}
-function parseOpexMonthly(text){
-  const delim=getDelim(text);const lines=text.split('\n');const result={};
-  const LABELS={payroll:'Payroll',shipping:'Shipping Fees','non-inventory':'Non-Inventory','pos system':'POS System',internet:'Internet',rent:'Rent',utilities:'Utilities',maintenance:'Maintenance',tax:'Tax',accountant:'Accountant Fees',miscellaneous:'Miscellaneous'};
-  for(const line of lines){const p=splitLine(line,delim);const lbl=(p[1]||p[0]||'').toLowerCase();for(const[k,name]of Object.entries(LABELS)){if(lbl.includes(k)&&!result[name]){result[name]=p.slice(2,14).map(pNum).slice(0,5);break;}}}
-  return Object.keys(result).length?result:DATA.opexMonthly;
-}
-function parseCashFlow(text){
-  const delim=getDelim(text);const lines=text.split('\n');const result=[];
-  for(const line of lines){const p=splitLine(line,delim);const period=(p[0]||'').trim();if(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$/.test(period)){result.push({period,open:pNum(p[1]),cashIn:pNum(p[2]),cashOut:pNum(p[3]),close:pNum(p[4]),cumPL:pNum(p[6])});}}
-  return result;
-}
-function parseEmployees(text){
-  const delim=getDelim(text);const lines=text.split('\n');const byEmp={};
-  const MI={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
-  const moOf=d=>{const m=String(d).toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);return m?MI[m[1]]:-1;};
-  for(const line of lines){const p=splitLine(line,delim);if(p.length<4)continue;const start=(p[0]||'').trim(),emp=(p[2]||'').trim(),pay=pNum(p[3])+pNum(p[4])+pNum(p[5]);if(!emp||!pay||!/\d{4}/.test(start))continue;if(!byEmp[emp])byEmp[emp]={total:0,monthly:[0,0,0,0,0,0,0,0,0,0,0,0]};const mi=moOf(start);if(mi>=0)byEmp[emp].monthly[mi]+=pay;byEmp[emp].total+=pay;}
-  for(const e of Object.values(byEmp))e.monthly=e.monthly.slice(0,5);
-  return Object.keys(byEmp).length?byEmp:DATA.employees;
+  let netpl=getV(['net profit','net income','net loss','net p/l',
+    'profit/loss','net profit/loss','bottom line','net earnings',
+    'profit after tax','profit or loss','net income loss']);
+  if(netpl.every(v=>v===0)&&gp.some(v=>v!==0))netpl=gp.map((g,i)=>g-opex[i]);
+  return{revenue,cogs,gp,opex,netpl,mos,opexDetail,hasY,active:revenue.filter(v=>v>0).length};
 }
 
-// ═══ PASTE MODAL ═══
-function openPaste(){document.getElementById('paste-modal').classList.add('open');document.getElementById('modal-msg').style.display='none';}
-function closePaste(){document.getElementById('paste-modal').classList.remove('open');}
-function applyPaste(){
-  const isT=document.getElementById('paste-is').value.trim();
-  const cfT=document.getElementById('paste-cf').value.trim();
-  const plT=document.getElementById('paste-pl').value.trim();
-  const msg=document.getElementById('modal-msg');
-  if(!isT){msg.className='modal-msg err';msg.style.display='block';msg.textContent='⚠️ Please paste at least the IS sheet.';return;}
-  try{
-    const nm=parseIS(isT);
-    if(!nm||nm.length===0)throw new Error('Could not read revenue data. Check IS sheet.');
-    DATA={monthly:nm,opexMonthly:parseOpexMonthly(isT),cashflow:cfT?parseCashFlow(cfT):DATA.cashflow,employees:plT?parseEmployees(plT):DATA.employees};
-    const now=new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
-    setStatus(true,'Manual · '+now);
-    msg.className='modal-msg ok';msg.style.display='block';msg.textContent='✅ Dashboard updated!';
-    document.getElementById('top-alert').style.display='none';
-    setTimeout(()=>{closePaste();renderCurrentTab();},800);
-  }catch(e){msg.className='modal-msg err';msg.style.display='block';msg.textContent='❌ '+e.message;}
+// ═══ CF PARSER ════════════════════════════════════
+function parseCF(csv){
+  if(!csv)return null;
+  const rows=parseCSV(csv); if(rows.length<2)return null;
+  const mc=detectMoCols(rows[0]);
+  const hasY=mc.some(c=>c.y!==null);
+  const filt=hasY?mc.filter(c=>c.y===null||c.y===yr):mc;
+  if(!filt.length)return null;
+  const idxs=filt.map(c=>c.ci), mos=filt.map(c=>c.mi);
+  const getV=al=>{const row=findRow(rows,al);if(!row)return mos.map(()=>0);return idxs.map(i=>pn(row[i-1]));};
+  return{
+    cashIn: getV(['cash in','total cash in','inflows','cash inflow','total inflow','receipts','total receipts','collections']),
+    cashOut:getV(['cash out','total cash out','outflows','cash outflow','total outflow','disbursements','total disbursements','payments']),
+    endBal: getV(['ending balance','closing balance','end balance','cash balance','closing cash','end cash','period end','period ending balance']),
+    begBal: getV(['beginning balance','opening balance','beg balance','opening cash','start balance']),
+    mos
+  };
 }
 
-// ═══ TABS ═══
-const PAGE_META = {
-  overview:{title:'Overview',sub:'Full year performance at a glance'},
-  pnl:{title:'P&L Statement',sub:'Income statement — detailed breakdown'},
-  cashflow:{title:'Cash Flow',sub:'Cash movement and balance over time'},
-  payroll:{title:'Payroll',sub:'Employee compensation breakdown'},
-  opex:{title:'OPEX Detail',sub:'Operating expenses by category'},
-};
-let currentTab='overview';
-function go(tab){
-  currentTab=tab;
-  document.querySelectorAll('.nav-item').forEach((el,i)=>{
-    el.classList.toggle('active',['overview','pnl','cashflow','payroll','opex'][i]===tab);
-  });
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  document.getElementById('panel-'+tab).classList.add('active');
-  const m=PAGE_META[tab]||PAGE_META.overview;
-  document.getElementById('page-title').textContent=m.title;
-  document.getElementById('page-sub').textContent=m.sub;
-  document.getElementById('panels-wrap').scrollTop=0;
-  renderTab(tab);
-}
-function renderCurrentTab(){renderTab(currentTab);}
-function renderTab(tab){({overview:buildOverview,pnl:buildPnL,cashflow:buildCashFlow,payroll:buildPayroll,opex:buildOpex}[tab]||buildOverview)();}
-
-// ═══ SPARKLINE ═══
-function makeSparkline(id,data,color){
-  mkChart(id,{type:'line',data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:color,borderWidth:1.5,fill:true,backgroundColor:color.replace('rgb','rgba').replace(')',',0.08)'),tension:0.4,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:600}}});
+// ═══ PAYROLL PARSER ═══════════════════════════════
+function parsePay(csv){
+  if(!csv)return null;
+  const rows=parseCSV(csv); if(rows.length<2)return null;
+  return{headers:rows[0],rows:rows.slice(1).filter(r=>r.some(c=>c.trim()))};
 }
 
-// ═══ GAUGE ═══
-function makeGauge(id,pct,color){
-  const p=Math.min(Math.max(pct,0),100);
-  mkChart(id,{type:'doughnut',data:{datasets:[{data:[p,100-p],backgroundColor:[color,'rgba(255,255,255,0.05)'],borderWidth:0,borderRadius:4}]},options:{rotation:-90,circumference:180,cutout:'78%',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{duration:900,easing:'easeOutCubic'}}});
+// ═══ FETCH ════════════════════════════════════════
+async function doRefresh(){
+  setSt('sync');
+  document.getElementById('loading').classList.remove('hidden');
+  const rs=await Promise.allSettled([
+    fetch(URLS.is).then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{rawCSV.is=t;IS=parseIS(t);return true;}),
+    fetch(URLS.cf).then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{rawCSV.cf=t;CF=parseCF(t);return true;}),
+    fetch(URLS.payroll).then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{rawCSV.payroll=t;PAY=parsePay(t);return true;})
+  ]);
+  document.getElementById('loading').classList.add('hidden');
+  setSt(rs.some(r=>r.status==='fulfilled'&&r.value)?'live':'err');
+  renderAll();
 }
 
-// ═══ OVERVIEW ═══
-function buildOverview(){
-  const t=totals();const mos=DATA.monthly;
-  const gm=t.rev>0?t.gp/t.rev*100:0;
-  const oe=t.rev>0?t.opex/t.rev*100:0;
-  const nm=t.rev>0?t.net/t.rev*100:0;
-  const lc=DATA.cashflow.length?DATA.cashflow[DATA.cashflow.length-1]:{close:0,period:'—'};
-
-  // KPI cards
-  const kpiDef=[
-    {cls:'kpi-rev',lbl:'Total Revenue',val:t.rev,col:'#4d9fff',sub:`${mos.filter(r=>r.rev>0).length} active months`,spark:mos.map(r=>r.rev),sid:'spark-rev'},
-    {cls:'kpi-cogs',lbl:'Cost of Goods',val:t.cogs,col:'#ff6b8a',sub:`${t.rev>0?(t.cogs/t.rev*100).toFixed(1):0}% of revenue`,spark:mos.map(r=>r.cogs),sid:'spark-cogs'},
-    {cls:'kpi-gp',lbl:'Gross Profit',val:t.gp,col:'#2cd9c5',sub:`${gm.toFixed(1)}% margin`,spark:mos.map(r=>r.gp),sid:'spark-gp'},
-    {cls:'kpi-net '+(t.net<0?'loss':''),lbl:'Net Profit / Loss',val:t.net,col:t.net>=0?'#2cd9c5':'#ff6b8a',sub:`${nm.toFixed(1)}% margin`,spark:mos.map(r=>r.net),sid:'spark-net'},
-    {cls:'kpi-opex',lbl:'Total OPEX',val:t.opex,col:'#a78bfa',sub:'Operating expenses',spark:mos.map(r=>r.opex),sid:'spark-opex'},
-    {cls:'kpi-cash',lbl:'Cash Balance',val:lc.close,col:'#38bdf8',sub:`As of ${lc.period}`,spark:DATA.cashflow.map(r=>r.close),sid:'spark-cash'},
-  ];
-  document.getElementById('kpi-overview').innerHTML=kpiDef.map(k=>`
-    <div class="kpi-card ${k.cls}">
-      <div class="kpi-lbl">${k.lbl}</div>
-      <div class="kpi-val" style="color:${k.col}">${fmtK(k.val)}</div>
-      <div class="kpi-sub">${k.sub}</div>
-      <div class="kpi-spark"><canvas id="${k.sid}"></canvas></div>
-    </div>`).join('');
-  kpiDef.forEach(k=>makeSparkline(k.sid,k.spark,k.col));
-
-  // Gauges
-  document.getElementById('gv-gpm').textContent=gm.toFixed(1)+'%';
-  document.getElementById('gv-oer').textContent=oe.toFixed(1)+'%';
-  document.getElementById('gv-npm').textContent=nm.toFixed(1)+'%';
-  document.getElementById('gv-npm').style.color=nm>=0?'var(--teal)':'var(--pink)';
-  document.getElementById('gc-gpm').textContent=gm.toFixed(0)+'%';
-  document.getElementById('gc-oer').textContent=oe.toFixed(0)+'%';
-  document.getElementById('gc-npm').textContent=nm.toFixed(0)+'%';
-  makeGauge('g-gpm',Math.abs(gm),'#2cd9c5');
-  makeGauge('g-oer',Math.min(oe,100),'#a78bfa');
-  makeGauge('g-npm',Math.abs(nm),nm>=0?'#2cd9c5':'#ff6b8a');
-
-  // Rev vs COGS chart
-  const labels=mos.map(r=>r.m);
-  const gpPct=mos.map(r=>r.rev>0?+(r.gp/r.rev*100).toFixed(1):null);
-  mkChart('c-rev-cogs',{type:'bar',data:{labels,datasets:[
-    {type:'bar',label:'Revenue',data:mos.map(r=>r.rev),backgroundColor:'rgba(77,159,255,0.75)',borderRadius:4,yAxisID:'y'},
-    {type:'bar',label:'COGS',data:mos.map(r=>r.cogs),backgroundColor:'rgba(255,107,138,0.65)',borderRadius:4,yAxisID:'y'},
-    {type:'line',label:'GP%',data:gpPct,borderColor:'#e85d04',backgroundColor:'rgba(232,93,4,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#e85d04',borderWidth:2,yAxisID:'y2'},
-  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index'},plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},y2:{position:'right',ticks:{callback:v=>v+'%',color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
-
-  // GP vs OPEX chart
-  const netPct=mos.map(r=>r.rev>0?+(r.net/r.rev*100).toFixed(1):null);
-  mkChart('c-gp-opex',{type:'bar',data:{labels,datasets:[
-    {type:'bar',label:'Gross Profit',data:mos.map(r=>r.gp),backgroundColor:'rgba(44,217,197,0.65)',borderRadius:4,yAxisID:'y'},
-    {type:'bar',label:'OPEX',data:mos.map(r=>r.opex),backgroundColor:'rgba(255,107,138,0.65)',borderRadius:4,yAxisID:'y'},
-    {type:'line',label:'Net%',data:netPct,borderColor:'#e85d04',backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBackgroundColor:'#e85d04',borderWidth:2,yAxisID:'y2'},
-  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index'},plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},y2:{position:'right',ticks:{callback:v=>v+'%',color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
-
-  // Summary table
-  const th=`<thead><tr><th>Month</th><th class="r">Revenue</th><th class="r">COGS</th><th class="r">Gross Profit</th><th class="r">GP%</th><th class="r">OPEX</th><th class="r">Net P/L</th><th class="r">Net Margin</th></tr></thead>`;
-  const rows=mos.map(r=>`<tr><td><strong style="color:var(--t1)">${r.m} ${selectedYear}</strong></td><td class="r" style="color:#4d9fff">${fmt(r.rev)}</td><td class="r muted">${fmt(r.cogs)}</td><td class="r ${r.gp>=0?'pos':'neg'}">${fmt(r.gp)}</td><td class="r">${r.rev>0?(r.gp/r.rev*100).toFixed(1)+'%':'—'}</td><td class="r muted">${fmt(r.opex)}</td><td class="r ${r.net>=0?'pos':'neg'}">${fmt(r.net)}</td><td class="r ${r.net>=0?'pos':'neg'}">${r.rev>0?(r.net/r.rev*100).toFixed(1)+'%':'—'}</td></tr>`);
-  rows.push(`<tr class="tr-total"><td>Full Year</td><td class="r" style="color:#4d9fff">${fmt(t.rev)}</td><td class="r">${fmt(t.cogs)}</td><td class="r pos">${fmt(t.gp)}</td><td class="r">${(t.gp/t.rev*100).toFixed(1)}%</td><td class="r">${fmt(t.opex)}</td><td class="r ${t.net>=0?'pos':'neg'}">${fmt(t.net)}</td><td class="r ${t.net>=0?'pos':'neg'}">${(t.net/t.rev*100).toFixed(1)}%</td></tr>`);
-  document.getElementById('t-summary').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
+function setSt(s){
+  const dot=document.getElementById('ldot'),txt=document.getElementById('ltxt');
+  const now=new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  dot.className='ldot';
+  if(s==='live'){dot.classList.add('on');txt.textContent=`Live · ${now}`;}
+  else if(s==='err'){dot.classList.add('err');txt.textContent='Could not reach Google Sheets — use Manual entry or check Sheet sharing settings';}
+  else{txt.textContent='Syncing…';}
 }
 
-// ═══ P&L ═══
-function buildPnL(){
-  const mos=DATA.monthly;const T=totals();
-  const fc=mos.map(r=>r.m+' '+selectedYear).concat(['Full Year']);
-  function opexFull(name){const a=(DATA.opexMonthly[name]||[]).slice(0,mos.length);while(a.length<mos.length)a.push(0);return a.concat([a.reduce((s,v)=>s+v,0)]);}
-  const th=`<thead><tr><th style="min-width:160px">Line Item</th>${fc.map(c=>`<th class="r">${c}</th>`).join('')}</tr></thead>`;
-  let html=th+'<tbody>';
-  const rv=mos.map(r=>r.rev).concat([T.rev]),cv=mos.map(r=>r.cogs).concat([T.cogs]),gv=mos.map(r=>r.gp).concat([T.gp]),ov=mos.map(r=>r.opex).concat([T.opex]),nv=mos.map(r=>r.net).concat([T.net]);
-  html+=`<tr class="tr-section"><td colspan="${fc.length+1}">Revenue</td></tr>`;
-  html+=`<tr><td style="padding-left:24px;color:var(--t1)">Gross Sales</td>${rv.map(v=>`<td class="r pos">${fmt(v)}</td>`).join('')}</tr>`;
-  html+=`<tr class="tr-sub"><td>Total Revenue</td>${rv.map(v=>`<td class="r" style="color:#4d9fff">${fmt(v)}</td>`).join('')}</tr>`;
-  html+=`<tr class="tr-section"><td colspan="${fc.length+1}">Cost of Goods Sold</td></tr>`;
-  html+=`<tr><td style="padding-left:24px;color:var(--t1)">COGS</td>${cv.map(v=>`<td class="r neg">${fmt(v)}</td>`).join('')}</tr>`;
-  html+=`<tr class="tr-sub"><td>Gross Profit</td>${gv.map(v=>`<td class="r ${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}</tr>`;
-  html+=`<tr class="tr-section"><td colspan="${fc.length+1}">Operating Expenses</td></tr>`;
-  for(const[n]of Object.entries(DATA.opexMonthly)){const v=opexFull(n);html+=`<tr><td style="padding-left:24px;color:var(--t1)">${n}</td>${v.map(x=>`<td class="r">${x===0?'<span class="muted">—</span>':fmt(x)}</td>`).join('')}</tr>`;}
-  html+=`<tr class="tr-sub"><td>Total OPEX</td>${ov.map(v=>`<td class="r neg">${fmt(v)}</td>`).join('')}</tr>`;
-  html+=`<tr class="tr-result" style="background:${T.net>=0?'rgba(44,217,197,0.05)':'rgba(255,107,138,0.05)'}"><td style="color:var(--t1)">NET PROFIT / LOSS</td>${nv.map(v=>`<td class="r ${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}</tr>`;
-  const mg=mos.map(r=>r.rev>0?(r.net/r.rev*100).toFixed(1)+'%':'—').concat([(T.net/T.rev*100).toFixed(1)+'%']);
-  html+=`<tr><td class="muted" style="font-size:11px">Net Margin %</td>${mg.map(v=>`<td class="r muted" style="font-size:11px">${v}</td>`).join('')}</tr>`;
-  html+='</tbody>';
-  document.getElementById('t-pnl').innerHTML=html;
+// ═══ CHARTS ════════════════════════════════════════
+function kc(id){if(CHS[id]){CHS[id].destroy();delete CHS[id];}}
+function mk(id,cfg){kc(id);const el=document.getElementById(id);if(el)CHS[id]=new Chart(el,cfg);}
 
-  mkChart('c-margins',{type:'line',data:{labels:mos.map(r=>r.m),datasets:[
-    {label:'GP%',data:mos.map(r=>r.rev>0?+(r.gp/r.rev*100).toFixed(1):null),borderColor:'#2cd9c5',backgroundColor:'rgba(44,217,197,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#2cd9c5',borderWidth:2},
-    {label:'Net%',data:mos.map(r=>r.rev>0?+(r.net/r.rev*100).toFixed(1):null),borderColor:'#e85d04',fill:false,tension:0.4,pointRadius:4,pointBackgroundColor:'#e85d04',borderWidth:2,borderDash:[5,3]},
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'rgba(255,255,255,0.5)',font:{size:10},boxWidth:10}}},scales:{y:{ticks:{callback:v=>v+'%',color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
-  mkChart('c-net-bar',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:[{label:'Net P/L',data:mos.map(r=>r.net),backgroundColor:mos.map(r=>r.net>=0?'rgba(44,217,197,0.7)':'rgba(255,107,138,0.7)'),borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
+function sparkline(id,data,color){
+  if(!data.some(v=>v!==0))return;
+  mk(id,{type:'line',data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:color,borderWidth:1.5,
+    fill:true,tension:0.4,pointRadius:0,backgroundColor:color.replace('rgb','rgba').replace(')',',0.1)')}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}});
 }
 
-// ═══ CASH FLOW ═══
-function buildCashFlow(){
-  const cf=DATA.cashflow;const l=cf[cf.length-1]||{};const f=cf[0]||{};
-  document.getElementById('kpi-cf').innerHTML=`
-    <div class="kpi-card kpi-cash"><div class="kpi-lbl">Opening Balance</div><div class="kpi-val" style="color:#38bdf8">${fmtK(f.open||0)}</div><div class="kpi-sub">${f.period||'—'}</div></div>
-    <div class="kpi-card kpi-cash"><div class="kpi-lbl">Current Balance</div><div class="kpi-val" style="color:#38bdf8">${fmtK(l.close||0)}</div><div class="kpi-sub">${l.period||'—'}</div></div>
-    <div class="kpi-card kpi-net ${(l.cumPL||0)<0?'loss':''}"><div class="kpi-lbl">Cumulative P&L</div><div class="kpi-val" style="color:${(l.cumPL||0)>=0?'#2cd9c5':'#ff6b8a'}">${fmtK(l.cumPL||0)}</div><div class="kpi-sub">Cash basis since opening</div></div>`;
-  mkChart('c-cashflow',{type:'line',data:{labels:cf.map(r=>r.period),datasets:[
-    {label:'Closing Balance',data:cf.map(r=>r.close),borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,0.08)',fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:'#38bdf8',borderWidth:2},
-    {label:'Cash In',data:cf.map(r=>r.cashIn),borderColor:'#2cd9c5',backgroundColor:'transparent',tension:0.3,borderDash:[5,3],pointRadius:3,borderWidth:1.5},
-    {label:'Cash Out',data:cf.map(r=>r.cashOut),borderColor:'#ff6b8a',backgroundColor:'transparent',tension:0.3,borderDash:[5,3],pointRadius:3,borderWidth:1.5},
-  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index'},plugins:{legend:{labels:{color:'rgba(255,255,255,0.5)',font:{size:10},boxWidth:10}}},scales:{y:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
-  const th=`<thead><tr><th>Period</th><th class="r">Cash In</th><th class="r">Cash Out</th><th class="r">Net Movement</th><th class="r">Closing Balance</th><th class="r">Cumulative P&L</th></tr></thead>`;
-  const rows=cf.map(r=>{const n=r.cashIn-r.cashOut;return`<tr><td style="color:var(--t1);font-weight:600">${r.period}</td><td class="r pos">${fmt(r.cashIn)}</td><td class="r neg">${fmt(r.cashOut)}</td><td class="r ${n>=0?'pos':'neg'}">${fmt(n)}</td><td class="r" style="color:#38bdf8;font-weight:700">${fmt(r.close)}</td><td class="r ${r.cumPL>=0?'pos':'neg'}">${fmt(r.cumPL)}</td></tr>`;});
-  document.getElementById('t-cashflow').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
+function gauge(id,val,color){
+  const v=Math.min(Math.max(val||0,0),100);
+  mk(id,{type:'doughnut',data:{datasets:[{data:[v,100-v],
+    backgroundColor:[color,'rgba(0,0,0,0.06)'],borderWidth:0,borderRadius:4}]},
+    options:{rotation:-90,circumference:180,cutout:'78%',responsive:false,animation:{duration:600},
+      plugins:{legend:{display:false},tooltip:{enabled:false}}}});
 }
 
-// ═══ PAYROLL ═══
-function buildPayroll(){
-  const emps=DATA.employees;const names=Object.keys(emps);const mos=DATA.monthly;
-  const tot=names.reduce((s,n)=>s+emps[n].total,0);
-  document.getElementById('kpi-pay').innerHTML=`
-    <div class="kpi-card kpi-opex"><div class="kpi-lbl">Total Payroll</div><div class="kpi-val" style="color:#a78bfa">${fmt(tot)}</div><div class="kpi-sub">${names.length} employees</div></div>
-    <div class="kpi-card kpi-opex"><div class="kpi-lbl">% of Revenue</div><div class="kpi-val" style="color:#a78bfa">${(tot/totals().rev*100).toFixed(1)}%</div><div class="kpi-sub">Of total revenue YTD</div></div>`;
-  document.getElementById('emp-cards').innerHTML=names.map((n,i)=>{
-    const d=emps[n];const init=n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();const ac=d.monthly.filter(v=>v>0).length;
-    return`<div class="emp-card"><div class="emp-av" style="background:${EMP_COLORS[i%4]}">${init}</div><div class="emp-name">${n}</div><div class="emp-total">${fmt(d.total)}</div><div class="emp-sub">${ac} active month${ac!==1?'s':''}</div></div>`;
+function comboChart(id,labels,b1,b2,line,n1,n2,nl,c1,c2,cl){
+  mk(id,{type:'bar',data:{labels,datasets:[
+    {type:'bar',label:n1,data:b1,backgroundColor:c1,borderRadius:4,order:2},
+    {type:'bar',label:n2,data:b2,backgroundColor:c2,borderRadius:4,order:3},
+    {type:'line',label:nl,data:line,borderColor:cl,borderWidth:2,pointRadius:3,
+      pointBackgroundColor:'#fff',pointBorderColor:cl,pointBorderWidth:2,tension:0.4,yAxisID:'y2',order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:true,labels:{color:'#6e6e73',font:{size:11,family:'-apple-system,BlinkMacSystemFont,Inter,sans-serif'},
+      boxWidth:10,padding:16,usePointStyle:true}},
+      tooltip:{backgroundColor:'rgba(255,255,255,0.98)',borderColor:'rgba(0,0,0,0.1)',borderWidth:1,
+        titleColor:'#1d1d1f',bodyColor:'#6e6e73',padding:12,
+        boxShadow:'0 4px 16px rgba(0,0,0,0.12)',cornerRadius:10}},
+    scales:{x:{grid:{display:false},ticks:{color:'#aeaeb2',font:{size:11}}},
+      y:{grid:{color:'rgba(0,0,0,0.04)'},border:{display:false},
+        ticks:{color:'#aeaeb2',font:{size:11},callback:v=>v>=1000?'₱'+(v/1000).toFixed(0)+'K':'₱'+v}},
+      y2:{position:'right',grid:{display:false},border:{display:false},
+        ticks:{color:'#aeaeb2',font:{size:11},callback:v=>v.toFixed(1)+'%'}}}}});
+}
+
+// ═══ CARD BUILDERS ════════════════════════════════
+function kcHTML(lbl,val,sub,color,sid){
+  return`<div class="kc">
+    <div class="kc-accent" style="background:${color}"></div>
+    <div class="kc-lbl">${lbl}</div>
+    <div class="kc-val">${val}</div>
+    <div class="kc-sub">${sub}</div>
+    <div class="kc-sp"><canvas id="${sid}" height="40"></canvas></div>
+  </div>`;
+}
+function gcHTML(gid,lbl,val,desc,color){
+  return`<div class="gc">
+    <div class="gc-accent" style="background:${color}"></div>
+    <div class="gc-lbl">${lbl}</div>
+    <div class="gw"><canvas id="${gid}" width="120" height="120"></canvas><div class="gp">${val}</div></div>
+    <div class="gc-desc">${desc}</div>
+  </div>`;
+}
+
+// ═══ RENDER ALL ════════════════════════════════════
+function renderAll(){
+  document.querySelectorAll('.yt').forEach(el=>el.textContent=yr);
+  rOverview(); rPnL(); rCF(); rPayroll(); rOpex();
+}
+
+// ── OVERVIEW ──────────────────────────────────────
+function rOverview(){
+  const k4=document.getElementById('kg4'),k5=document.getElementById('kg5');
+  const cg=document.getElementById('cg2'),mt=document.getElementById('mt');
+  if(!IS){k4.innerHTML=`<div style="grid-column:1/-1;padding:48px;text-align:center;color:var(--t3);font-size:14px">No data — click Refresh or use Manual entry</div>`;k5.innerHTML='';cg.innerHTML='';mt.innerHTML='';return;}
+  const{revenue,cogs,gp,opex,netpl,mos,active}=IS;
+  const MN=mos.map(m=>MO[m]);
+  const tR=revenue.reduce((a,b)=>a+b,0),tC=cogs.reduce((a,b)=>a+b,0);
+  const tG=gp.reduce((a,b)=>a+b,0),tO=opex.reduce((a,b)=>a+b,0),tN=netpl.reduce((a,b)=>a+b,0);
+  const gpP=tR?tG/tR*100:0,opP=tR?tO/tR*100:0,nP=tR?tN/tR*100:0;
+  const cb=CF&&CF.endBal.some(v=>v)?CF.endBal.filter(v=>v>0).at(-1):0;
+  const cm=CF&&CF.mos.length?MO[CF.mos[CF.mos.length-1]]:'—';
+
+  k4.innerHTML=
+    kcHTML('Total Revenue',    fmt(tR,true), `${active} active month${active!==1?'s':''}`, '#0071e3','sp-rv')+
+    kcHTML('Cost of Goods',    fmt(tC,true), tR?pp(tC/tR*100)+' of revenue':'—',           '#ff3b30','sp-cg')+
+    kcHTML('Gross Profit',     fmt(tG,true), pp(gpP)+' margin',                              '#34c759','sp-gp')+
+    kcHTML('Net Profit / Loss',fmt(tN,true), pp(nP)+' margin',                              tN>=0?'#34c759':'#ff3b30','sp-nt');
+
+  k5.innerHTML=
+    kcHTML('Total OPEX',   fmt(tO,true), 'Operating expenses',       '#5e5ce6','sp-op')+
+    kcHTML('Cash Balance', fmt(cb,true), `As of ${cm} ${yr}`,        '#e85d04','sp-cb')+
+    gcHTML('g-gp','GP Margin',   pp(gpP), 'Revenue less COGS',    '#34c759')+
+    gcHTML('g-op','OPEX Ratio',  pp(opP), 'OPEX as % of revenue', '#5e5ce6')+
+    gcHTML('g-nt','Net Margin',  pp(nP),  'Bottom line efficiency', tN>=0?'#0071e3':'#ff3b30');
+
+  cg.innerHTML=`
+    <div class="cc"><div class="cc-t">Revenue · COGS · GP Margin%</div><div class="cc-s">Monthly breakdown with margin trend</div><div class="cc-w"><canvas id="ch-rv"></canvas></div></div>
+    <div class="cc"><div class="cc-t">Gross Profit · OPEX · Net Margin%</div><div class="cc-s">Profitability vs operating costs</div><div class="cc-w"><canvas id="ch-gp"></canvas></div></div>`;
+
+  const mrows=MN.map((m,i)=>{
+    const r=revenue[i],c=cogs[i],g=gp[i],o=opex[i],n=netpl[i];
+    const gpp=r?g/r*100:0,np=r?n/r*100:0;
+    return`<tr><td>${m}</td><td>${fmt(r)}</td><td>${fmt(c)}</td>
+      <td class="${g>=0?'pos':'neg'}">${fmt(g)}</td><td class="${gpp>=0?'pos':'neg'}">${pp(gpp)}</td>
+      <td>${fmt(o)}</td><td class="${n>=0?'pos':'neg'}">${fmt(n)}</td><td class="${np>=0?'pos':'neg'}">${pp(np)}</td></tr>`;
   }).join('');
-  mkChart('c-pay-bar',{type:'bar',data:{labels:mos.map(r=>r.m),datasets:names.map((n,i)=>({label:n,data:(emps[n].monthly||[]).slice(0,mos.length),backgroundColor:EMP_COLORS[i%4],borderRadius:3,stack:'a'}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'rgba(255,255,255,0.5)',font:{size:10},boxWidth:10}}},scales:{y:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false},stacked:true},x:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false},stacked:true}}}});
-  mkChart('c-pay-pie',{type:'doughnut',data:{labels:names,datasets:[{data:names.map(n=>emps[n].total),backgroundColor:EMP_COLORS,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'rgba(255,255,255,0.5)',font:{size:10},boxWidth:8,padding:12}}},cutout:'60%'}});
+  const tgpp=tR?tG/tR*100:0,tnp=tR?tN/tR*100:0;
+  mt.innerHTML=`<table class="dt">
+    <thead><tr><th>Month</th><th>Revenue</th><th>COGS</th><th>Gross Profit</th><th>GP%</th><th>OPEX</th><th>Net P/L</th><th>Net%</th></tr></thead>
+    <tbody>${mrows}<tr class="tot"><td>Total</td><td>${fmt(tR)}</td><td>${fmt(tC)}</td>
+      <td class="${tG>=0?'pos':'neg'}">${fmt(tG)}</td><td class="${tgpp>=0?'pos':'neg'}">${pp(tgpp)}</td>
+      <td>${fmt(tO)}</td><td class="${tN>=0?'pos':'neg'}">${fmt(tN)}</td><td class="${tnp>=0?'pos':'neg'}">${pp(tnp)}</td></tr>
+    </tbody></table>`;
+
+  requestAnimationFrame(()=>{
+    sparkline('sp-rv',revenue,'rgb(0,113,227)');
+    sparkline('sp-cg',cogs,   'rgb(255,59,48)');
+    sparkline('sp-gp',gp,     'rgb(52,199,89)');
+    sparkline('sp-nt',netpl,   tN>=0?'rgb(52,199,89)':'rgb(255,59,48)');
+    sparkline('sp-op',opex,   'rgb(94,92,230)');
+    if(CF&&CF.endBal.some(v=>v))sparkline('sp-cb',CF.endBal,'rgb(232,93,4)');
+    gauge('g-gp',gpP,'#34c759');
+    gauge('g-op',opP,'#5e5ce6');
+    gauge('g-nt',Math.max(nP,0),tN>=0?'#0071e3':'#ff3b30');
+    const gpPs=revenue.map((r,i)=>r?gp[i]/r*100:0),nPs=revenue.map((r,i)=>r?netpl[i]/r*100:0);
+    comboChart('ch-rv',MN,revenue,cogs,gpPs,'Revenue','COGS','GP%',
+      'rgba(0,113,227,0.5)','rgba(255,59,48,0.5)','#34c759');
+    comboChart('ch-gp',MN,gp,opex,nPs,'Gross Profit','OPEX','Net%',
+      'rgba(52,199,89,0.5)','rgba(94,92,230,0.5)','#0071e3');
+  });
 }
 
-// ═══ OPEX ═══
-function buildOpex(){
-  const mos=DATA.monthly;
-  const nz=Object.entries(DATA.opexMonthly).map(([c,a])=>({c,v:a.slice(0,mos.length).reduce((s,x)=>s+x,0)})).filter(o=>o.v>0);
-  const tot=nz.reduce((s,o)=>s+o.v,0);const totRev=totals().rev;
-  const th=`<thead><tr><th>Category</th><th class="r">Full Year Total</th><th class="r">% of OPEX</th><th class="r">% of Revenue</th></tr></thead>`;
-  const rows=Object.entries(DATA.opexMonthly).map(([c,a])=>{const v=a.slice(0,mos.length).reduce((s,x)=>s+x,0);return`<tr><td style="color:var(--t1);font-weight:500">${c}</td><td class="r">${v>0?fmt(v):'<span class="muted">—</span>'}</td><td class="r">${v>0?(v/tot*100).toFixed(1)+'%':'<span class="muted">—</span>'}</td><td class="r">${v>0?(v/totRev*100).toFixed(1)+'%':'<span class="muted">—</span>'}</td></tr>`;});
-  rows.push(`<tr class="tr-total"><td>Total OPEX</td><td class="r">${fmt(tot)}</td><td class="r">100%</td><td class="r">${(tot/totRev*100).toFixed(1)}%</td></tr>`);
-  document.getElementById('t-opex').innerHTML=th+'<tbody>'+rows.join('')+'</tbody>';
-  mkChart('c-opex-bar',{type:'bar',data:{labels:nz.map(o=>o.c),datasets:[{data:nz.map(o=>o.v),backgroundColor:PALETTE.slice(0,nz.length),borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>fmtK(v),color:CHART_DEFAULTS.color,font:{size:10}},grid:{color:CHART_DEFAULTS.gridColor},border:{display:false}},y:{ticks:{color:CHART_DEFAULTS.color,font:{size:10}},grid:{display:false},border:{display:false}}}}});
-  mkChart('c-opex-pie',{type:'doughnut',data:{labels:nz.map(o=>o.c),datasets:[{data:nz.map(o=>o.v),backgroundColor:PALETTE.slice(0,nz.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'rgba(255,255,255,0.5)',font:{size:10},boxWidth:8,padding:8}}},cutout:'55%'}});
+// ── P&L ───────────────────────────────────────────
+function rPnL(){
+  const el=document.getElementById('pnl-t');
+  if(!IS){el.innerHTML=nd();return;}
+  const{revenue,cogs,gp,opex,netpl,mos,opexDetail}=IS;
+  const MN=mos.map(m=>MO[m]);
+  const ths=['Category',...MN,'Total'].map(h=>`<th>${h}</th>`).join('');
+  const tr=(lbl,vals,cls='')=>{const tot=vals.reduce((a,b)=>a+b,0);
+    return`<tr><td>${lbl}</td>${vals.map(v=>`<td class="${cls}">${fmt(v)}</td>`).join('')}
+      <td style="font-weight:600${cls?';color:var(--'+cls.replace('pos','green').replace('neg','red')+')':''}">${fmt(tot)}</td></tr>`;};
+  const sec=(lbl,c)=>`<tr class="sec"><td colspan="${MN.length+2}" style="color:${c}!important">${lbl}</td></tr>`;
+  const tG=gp.reduce((a,b)=>a+b,0),tN=netpl.reduce((a,b)=>a+b,0);
+  let dr='';for(const[l,v] of Object.entries(opexDetail)){if(v.length===mos.length)dr+=tr(l,v);}
+  el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
+    <thead><tr>${ths}</tr></thead><tbody>
+    ${sec('Revenue','#0071e3')}${tr('Total Revenue',revenue,'pos')}
+    ${sec('Cost of Goods Sold','#ff3b30')}${tr('COGS',cogs,'neg')}
+    <tr style="background:rgba(52,199,89,0.04)">
+      <td style="font-weight:700;color:#34c759">Gross Profit</td>
+      ${gp.map(v=>`<td class="${v>=0?'pos':'neg'}" style="font-weight:600">${fmt(v)}</td>`).join('')}
+      <td style="font-weight:700;color:#34c759">${fmt(tG)}</td></tr>
+    ${sec('Operating Expenses','#5e5ce6')}${dr||tr('Total OPEX',opex)}
+    <tr class="tot"><td style="color:${tN>=0?'#34c759':'#ff3b30'}">Net Profit / Loss</td>
+      ${netpl.map(v=>`<td class="${v>=0?'pos':'neg'}" style="font-weight:700">${fmt(v)}</td>`).join('')}
+      <td style="font-weight:700;color:${tN>=0?'#34c759':'#ff3b30'}">${fmt(tN)}</td></tr>
+    </tbody></table></div>`;
 }
 
-// ═══ INIT ═══
-if(localStorage.getItem(AUTH_KEY)==='1'){
-  document.getElementById('pw-screen').classList.add('hidden');
-  fetchData(false);
+// ── CASH FLOW ─────────────────────────────────────
+function rCF(){
+  const el=document.getElementById('cf-t');
+  if(!CF){el.innerHTML=nd('No cash flow data — check the Cash Flow tab exists and is shared');return;}
+  const{cashIn,cashOut,endBal,begBal,mos}=CF;
+  const MN=mos.map(m=>MO[m]);
+  const ths=['Category',...MN,'Total'].map(h=>`<th>${h}</th>`).join('');
+  const tr=(lbl,vals,cls='')=>{const tot=vals.reduce((a,b)=>a+b,0);
+    return`<tr><td>${lbl}</td>${vals.map(v=>`<td class="${cls}">${fmt(v)}</td>`).join('')}<td style="font-weight:600">${fmt(tot)}</td></tr>`;};
+  const net=cashIn.map((v,i)=>v-cashOut[i]);const tN=net.reduce((a,b)=>a+b,0);
+  el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
+    <thead><tr>${ths}</tr></thead><tbody>
+    ${begBal.some(v=>v)?tr('Opening Balance',begBal):''}
+    ${tr('Cash Inflows',cashIn,'pos')}${tr('Cash Outflows',cashOut,'neg')}
+    <tr class="tot"><td style="color:${tN>=0?'#34c759':'#ff3b30'}">Net Cash Flow</td>
+      ${net.map(v=>`<td class="${v>=0?'pos':'neg'}" style="font-weight:600">${fmt(v)}</td>`).join('')}
+      <td style="font-weight:700;color:${tN>=0?'#34c759':'#ff3b30'}">${fmt(tN)}</td></tr>
+    ${endBal.some(v=>v)?tr('Ending Balance',endBal):''}
+    </tbody></table></div>`;
 }
+
+// ── PAYROLL ───────────────────────────────────────
+function rPayroll(){
+  const el=document.getElementById('pay-t');
+  if(!PAY){el.innerHTML=nd('No payroll data — check Payroll Log tab exists');return;}
+  const{headers,rows}=PAY;
+  el.innerHTML=`<div style="overflow-x:auto"><table class="dt">
+    <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── OPEX DETAIL ───────────────────────────────────
+function rOpex(){
+  const el=document.getElementById('opex-t');
+  if(!IS||!IS.opexDetail){el.innerHTML=nd();return;}
+  const{opexDetail,opex,mos}=IS;
+  const MN=mos.map(m=>MO[m]);const tO=opex.reduce((a,b)=>a+b,0);
+  const ths=['Category',...MN,'Total','% of OPEX'].map(h=>`<th>${h}</th>`).join('');
+  let rows='';
+  for(const[lbl,vals] of Object.entries(opexDetail)){
+    if(vals.length!==mos.length)continue;
+    const tot=vals.reduce((a,b)=>a+b,0);if(!tot)continue;
+    const p=tO?tot/tO*100:0;
+    rows+=`<tr><td>${lbl}</td>${vals.map(v=>`<td>${fmt(v)}</td>`).join('')}
+      <td style="font-weight:600">${fmt(tot)}</td><td style="color:#5e5ce6">${pp(p)}</td></tr>`;
+  }
+  if(!rows)rows=`<tr><td colspan="99" style="color:var(--t3);padding:20px;font-size:13px">No individual OPEX line items detected in your IS sheet.</td></tr>`;
+  el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
+    <thead><tr>${ths}</tr></thead><tbody>${rows}
+    <tr class="tot"><td>Total OPEX</td>${opex.map(v=>`<td>${fmt(v)}</td>`).join('')}
+      <td>${fmt(tO)}</td><td>100%</td></tr>
+    </tbody></table></div>`;
+}
+
+function nd(msg='No data available. Click Refresh or use Manual entry.'){
+  return`<p style="color:var(--t3);padding:24px;font-size:14px">${msg}</p>`;
+}
+
+// ═══ YEAR ══════════════════════════════════════════
+function changeYear(d){
+  yr+=d; document.getElementById('yr-n').textContent=yr;
+  if(rawCSV.is)IS=parseIS(rawCSV.is);
+  if(rawCSV.cf)CF=parseCF(rawCSV.cf);
+  renderAll();
+}
+
+// ═══ TABS ══════════════════════════════════════════
+function goTab(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('p-'+name).classList.add('active');
+}
+
+// ═══ PASTE MODAL ═══════════════════════════════════
+function showPaste(){document.getElementById('pm').style.display='flex';}
+function closePaste(){document.getElementById('pm').style.display='none';}
+function applyPaste(){
+  const sh=document.getElementById('ps-sh').value,d=document.getElementById('ps-d').value.trim();
+  if(!d)return; rawCSV[sh]=d;
+  if(sh==='is')IS=parseIS(d); if(sh==='cf')CF=parseCF(d); if(sh==='payroll')PAY=parsePay(d);
+  setSt('live'); renderAll(); closePaste();
+}
+
+// ═══ INIT ══════════════════════════════════════════
+(function(){
+  if(localStorage.getItem(AK)==='1'){
+    document.getElementById('pw-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    doRefresh();
+  }
+})();
 </script>
 </body>
 </html>
