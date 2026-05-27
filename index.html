@@ -66,9 +66,10 @@ body{background:var(--bg);color:var(--t1);font-family:var(--font);min-height:100
 .h-sep{width:1px;height:24px;background:var(--border);margin:0 4px}
 .h-right{margin-left:auto;display:flex;align-items:center;gap:8px}
 .h-clock{font-size:12px;color:var(--t2);font-variant-numeric:tabular-nums;margin-right:4px}
-.h-sheets{display:inline-flex;align-items:center;gap:5px;background:rgba(0,113,227,0.08);
+.h-sheets{display:inline-flex;align-items:center;gap:6px;background:rgba(0,113,227,0.08);
   border:none;border-radius:8px;padding:7px 14px;
-  color:var(--blue);font-size:12px;font-weight:500;text-decoration:none;transition:all .2s;white-space:nowrap}
+  color:var(--blue);font-size:12px;font-weight:500;text-decoration:none;
+  transition:all .2s;white-space:nowrap}
 .h-sheets:hover{background:rgba(0,113,227,0.15)}
 .h-btn{display:inline-flex;align-items:center;gap:5px;background:var(--s2);border:none;
   border-radius:8px;padding:7px 14px;color:var(--t1);font-size:12px;font-weight:500;
@@ -100,8 +101,7 @@ body{background:var(--bg);color:var(--t1);font-family:var(--font);min-height:100
 .tab{padding:12px 16px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;
   background:none;border:none;border-bottom:2px solid transparent;white-space:nowrap;
   transition:all .2s;font-family:var(--font);flex-shrink:0}
-.tab:hover{color:var(--t1)}
-.tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.tab:hover{color:var(--t1)}.tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
 
 /* CONTENT */
 #content{padding:24px;flex:1;max-width:1600px;width:100%;margin:0 auto}
@@ -154,7 +154,7 @@ body{background:var(--bg);color:var(--t1);font-family:var(--font);min-height:100
   text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--border);white-space:nowrap}
 .dt td{padding:11px 14px;border-bottom:1px solid rgba(0,0,0,0.04);color:var(--t2);
   font-variant-numeric:tabular-nums;white-space:nowrap}
-.dt tr:last-child td{border-bottom:none}
+.dt tbody tr:last-child td{border-bottom:none}
 .dt tbody tr:hover td{background:rgba(0,0,0,0.015);color:var(--t1)}
 .dt td:first-child{color:var(--t1);font-weight:500}
 .pos{color:var(--green)!important}.neg{color:var(--red)!important}
@@ -263,7 +263,10 @@ const PWD  = 'PapaBurger2026';
 const AK   = 'pb_auth_v1';
 const SID  = '12bl_z24NbhzhAtOXPSXXjTp29R-A8SsnOd7YbNejjhE';
 const BASE = `https://docs.google.com/spreadsheets/d/${SID}/export?format=csv&sheet=`;
-const URLS = { is: BASE+'IS', cf: BASE+'Cash%20Flow', payroll: BASE+'Payroll%20Log' };
+// Try multiple possible IS sheet names
+const IS_NAMES = ['IS','Income+Statement','P%26L','IS+Detail','Dashboard'];
+const URLS = { cf: BASE+'Cash%20Flow', payroll: BASE+'Payroll%20Log' };
+
 const MO      = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MO_FULL = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 
@@ -295,86 +298,81 @@ function tick() {
 setInterval(tick,1000); tick();
 
 // ═══ CSV UTILS ════════════════════════════════════
-function delim(t) {
-  const f=(t||'').split('\n')[0];
-  return f.split('\t').length > f.split(',').length ? '\t' : ',';
-}
-function splitL(l,d) {
+function delim(t){const f=(t||'').split('\n')[0];return f.split('\t').length>f.split(',').length?'\t':',';}
+function splitL(l,d){
   const r=[];let c='',q=false;
-  for(let i=0;i<l.length;i++){
-    const ch=l[i];
-    if(ch==='"') q=!q;
-    else if(ch===d&&!q){r.push(c.trim());c='';}
-    else c+=ch;
-  }
-  r.push(c.trim()); return r;
+  for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"')q=!q;else if(ch===d&&!q){r.push(c.trim());c='';}else c+=ch;}
+  r.push(c.trim());return r;
 }
-function parseCSV(t) {
-  if(!t)return[];
-  const d=delim(t);
+function parseCSV(t){
+  if(!t)return[];const d=delim(t);
   return t.split('\n').filter(r=>r.trim()).map(r=>splitL(r,d));
 }
-function pn(s) {
+function pn(s){
   if(s==null||s==='')return 0;
-  const n=parseFloat(String(s).replace(/[₱,\s%()]/g,'').replace(/^\((.+)\)$/,'−$1'));
-  return isNaN(n)?0:n;
+  // Handle parentheses as negative: (1,234) → -1234
+  const str=String(s).replace(/[₱\s]/g,'');
+  const neg=str.startsWith('(')&&str.endsWith(')');
+  const n=parseFloat(str.replace(/[(),]/g,''));
+  return isNaN(n)?0:(neg?-n:n);
 }
-function fmt(n,s=false) {
-  if(s){
-    const a=Math.abs(n);
-    if(a>=1e6)return(n<0?'-':'')+'₱'+(a/1e6).toFixed(1)+'M';
-    if(a>=1000)return(n<0?'-':'')+'₱'+(a/1000).toFixed(0)+'K';
-    return'₱'+Math.round(n).toLocaleString('en-PH');
-  }
+function fmt(n,s=false){
+  if(s){const a=Math.abs(n);if(a>=1e6)return(n<0?'-':'')+'₱'+(a/1e6).toFixed(1)+'M';if(a>=1000)return(n<0?'-':'')+'₱'+(a/1000).toFixed(0)+'K';return'₱'+Math.round(n).toLocaleString('en-PH');}
   return'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function pp(n){return n.toFixed(1)+'%';}
 
 // ═══ MONTH COLUMN DETECTION ═══════════════════════
-// Scans a header row and returns [{ci, mi(0-11), y}]
-function detectMoCols(headers) {
+function detectMoCols(row) {
   const cols=[];
-  for(let i=0;i<headers.length;i++){
-    const h=(headers[i]||'').trim(); if(!h)continue;
+  for(let i=0;i<row.length;i++){
+    const h=(row[i]||'').trim(); if(!h)continue;
     const hl=h.toLowerCase();
     const ym=h.match(/\b(20\d{2})\b/); const y=ym?parseInt(ym[1]):null;
     let mi=MO.findIndex(m=>hl.startsWith(m.toLowerCase()));
     if(mi<0) mi=MO_FULL.findIndex(m=>hl.startsWith(m));
-    if(mi<0){
-      const nm=h.match(/^(\d{1,2})[\/\-]20\d{2}$/)||h.match(/^20\d{2}[\/\-](\d{1,2})$/);
-      if(nm) mi=parseInt(nm[1])-1;
-    }
+    if(mi<0){const nm=h.match(/^(\d{1,2})[\/\-]20\d{2}$/)||h.match(/^20\d{2}[\/\-](\d{1,2})$/);if(nm)mi=parseInt(nm[1])-1;}
     if(mi>=0&&mi<=11) cols.push({ci:i,mi,y});
   }
   return cols;
 }
 
-// Find which row is the header row (has the most month columns)
-// Scans first 8 rows
+// Find the header row (most month cols) within first 10 rows
 function findHeaderRow(rows) {
   let best={score:0,idx:0,cols:[]};
-  for(let i=0;i<Math.min(8,rows.length);i++){
+  for(let i=0;i<Math.min(10,rows.length);i++){
     const cols=detectMoCols(rows[i]);
     if(cols.length>best.score){best={score:cols.length,idx:i,cols};}
   }
   return best;
 }
 
-// ═══ ROW FINDER — 3-pass: exact → starts-with → contains ════
-function findRow(rows,aliases) {
-  const cl=s=>s.toLowerCase().replace(/[^a-z0-9\s\/&]/g,'').trim();
+// ═══ FLEXIBLE ROW FINDER ══════════════════════════
+// Checks columns 0,1,2 of each row (handles blank col A, emoji in col A, etc.)
+function cl(s){return(s||'').toLowerCase().replace(/[^a-z0-9\s\/&]/g,'').trim();}
+
+function findRow(rows, aliases, checkCols=[0,1,2]) {
   const al=aliases.map(cl);
-  // Pass 1 – exact
-  for(const row of rows){const l=cl(row[0]||'');if(l&&al.includes(l))return row;}
-  // Pass 2 – starts-with
+  // Pass 1: exact
   for(const row of rows){
-    const l=cl(row[0]||''); if(!l)continue;
-    for(const a of al){if(l.startsWith(a)||(a.length>3&&a.startsWith(l)))return row;}
+    for(const c of checkCols){
+      const l=cl(row[c]||'');
+      if(l&&al.includes(l))return row;
+    }
   }
-  // Pass 3 – contains
+  // Pass 2: starts-with
   for(const row of rows){
-    const l=cl(row[0]||''); if(!l||l.length<2)continue;
-    for(const a of al){if(l.includes(a)||(a.length>4&&a.includes(l)))return row;}
+    for(const c of checkCols){
+      const l=cl(row[c]||''); if(!l)continue;
+      for(const a of al){if(l.startsWith(a)||(a.length>4&&a.startsWith(l)))return row;}
+    }
+  }
+  // Pass 3: contains
+  for(const row of rows){
+    for(const c of checkCols){
+      const l=cl(row[c]||''); if(!l||l.length<2)continue;
+      for(const a of al){if(l.includes(a)||(a.length>5&&a.includes(l)))return row;}
+    }
   }
   return null;
 }
@@ -385,90 +383,75 @@ function parseIS(csv) {
   const rows=parseCSV(csv);
   if(rows.length<2)return null;
 
-  // Find best header row (the one with month columns)
+  // Find header row (row with most month columns)
   const hdr=findHeaderRow(rows);
-  const hdrIdx=hdr.idx;
+  if(hdr.score===0)return null;
+
   const mc=hdr.cols;
-
-  console.log('[IS] Header row idx:', hdrIdx, 'Month cols found:', mc.length, mc);
-
-  // Use all rows after the header row as data rows
-  const dataRows=rows.slice(hdrIdx+1);
-
-  // Log first 10 row labels for debugging
-  console.log('[IS] First 10 data row labels:',
-    dataRows.slice(0,10).map(r=>`"${r[0]}"`).join(', '));
+  const dataRows=rows.slice(hdr.idx+1);
 
   const hasY=mc.some(c=>c.y!==null);
-  let filt=hasY ? mc.filter(c=>c.y===null||c.y===yr) : mc;
-
-  // Fallback: if no filtered cols, use all cols 1-12
+  let filt=hasY?mc.filter(c=>c.y===null||c.y===yr):mc;
   if(!filt.length){
-    const hRow=rows[hdrIdx];
-    for(let i=1;i<=Math.min(12,hRow.length-1);i++) filt.push({ci:i,mi:i-1,y:null});
+    // no year info: use all detected month cols
+    filt=mc;
   }
+  if(!filt.length) return null;
 
   const idxs=filt.map(c=>c.ci);
   const mos=filt.map(c=>c.mi);
 
-  // Extract values from a matched row using column indices
+  // Column where labels live = one before the first month column
+  // But we check cols 0,1,2 to be safe
   const getVals=(row)=>row ? idxs.map(i=>pn(row[i])) : mos.map(()=>0);
 
-  // ── Revenue ── (very broad alias list)
-  const revRow=findRow(dataRows,[
-    'revenue','total revenue','net revenue','gross revenue',
-    'sales','total sales','net sales','gross sales',
-    'income','total income','revenues','turnover',
-    'total net sales','gross sales revenue','total gross sales',
-    'gross income','sales income','total income from sales',
-    'net income from sales','operating revenue','total operating revenue',
-    'total','grand total',  // last resort
-  ]);
+  // ── Revenue ──
+  const revAliases=['revenue','total revenue','net revenue','gross revenue',
+    'sales','total sales','net sales','gross sales','income','total income',
+    'revenues','turnover','total net sales','gross sales revenue',
+    'total gross sales','operating revenue','total operating revenue'];
+  const revRow=findRow(dataRows,revAliases);
   const revenue=getVals(revRow);
-  console.log('[IS] Revenue row found:', revRow?`"${revRow[0]}"`:null, '→', revenue);
 
   // ── COGS ──
-  const cogsRow=findRow(dataRows,[
-    'cogs','cost of goods sold','cost of goods','cost of sales',
+  const cogsAliases=['cogs','cost of goods sold','cost of goods','cost of sales',
     'cost of revenue','food cost','food costs','food & beverage cost',
     'materials cost','direct cost','variable cost','cost of food',
-    'raw materials','cost of products sold','total cogs',
-    'cost','total cost of goods','cost of products',
-    'product cost','total product cost',
-  ]);
+    'raw materials','cost of products sold','total cogs','cost of products',
+    'product cost','total product cost','cost'];
+  const cogsRow=findRow(dataRows,cogsAliases);
   const cogs=getVals(cogsRow);
-  console.log('[IS] COGS row found:', cogsRow?`"${cogsRow[0]}"`:null, '→', cogs);
 
   // ── Gross Profit ──
-  const gpRow=findRow(dataRows,[
-    'gross profit','gross income','gross margin','gp',
+  const gpAliases=['gross profit','gross income','gross margin','gp',
     'profit after cogs','contribution margin','gross profit/loss',
-    'gross profit (loss)','total gross profit',
-  ]);
+    'gross profit (loss)','total gross profit'];
+  const gpRow=findRow(dataRows,gpAliases);
   let gp=getVals(gpRow);
-  // Auto-compute if zero but revenue has data
   if(gp.every(v=>v===0)&&revenue.some(v=>v!==0)) gp=revenue.map((r,i)=>r-cogs[i]);
 
-  // ── OPEX keywords (for detail detection) ──
+  // ── OPEX items ──
   const OPEX_KW=['payroll','salaries','wages','salary','labor','staff',
-    'shipping','delivery fee','logistics','freight',
-    'non-inventory','supplies','consumables','packaging',
-    'pos','point of sale','software','system fee',
-    'internet','broadband','connectivity',
-    'utilities','electricity','water','electric',
-    'miscellaneous','misc','other expenses','rent','insurance',
+    'shipping','delivery fee','logistics','freight','non-inventory','supplies',
+    'consumables','packaging','pos','point of sale','software','system fee',
+    'internet','broadband','connectivity','utilities','electricity','water',
+    'electric','miscellaneous','misc','other expenses','rent','insurance',
     'marketing','advertising','depreciation','repairs','maintenance',
-    'office','professional fee','bank charge','commission'];
-
+    'office','professional','bank charge','commission'];
   const SKIP_KW=['revenue','sales','income','cogs','cost of goods','gross profit',
-    'gross income','total revenue','total sales','net profit','net income','net loss',
-    'bottom line','subtotal','net p','total opex','total operating',
+    'gross income','total revenue','total sales','net profit','net income',
+    'net loss','bottom line','subtotal','total opex','total operating',
     'total expenses','total cost'];
 
-  // ── Individual OPEX items ──
   const opexDetail={};
   for(const row of dataRows){
-    const lbl=(row[0]||'').trim(); if(!lbl)continue;
+    // Check cols 0,1,2 for a label
+    let lbl='';
+    for(const c of [0,1,2]){
+      const v=(row[c]||'').trim();
+      if(v&&!v.match(/^\d/)){lbl=v;break;}
+    }
+    if(!lbl)continue;
     const ll=lbl.toLowerCase();
     if(SKIP_KW.some(s=>ll.includes(s)))continue;
     if(OPEX_KW.some(k=>ll.includes(k))){
@@ -478,36 +461,26 @@ function parseIS(csv) {
   }
 
   // ── Total OPEX ──
-  const opexRow=findRow(dataRows,[
-    'total opex','total operating expenses','operating expenses',
-    'opex','total expenses','total overhead','overhead',
-    'operating costs','total operating cost','total op ex',
-    'total operational expenses','expenses total',
-  ]);
+  const opexAliases=['total opex','total operating expenses','operating expenses',
+    'opex','total expenses','total overhead','overhead','operating costs',
+    'total operating cost','total op ex','expenses total'];
+  const opexRow=findRow(dataRows,opexAliases);
   let opex=getVals(opexRow);
-  // Sum detail items if total not found
   if(opex.every(v=>v===0)&&Object.keys(opexDetail).length>0){
     opex=mos.map((_,mi)=>Object.values(opexDetail).reduce((s,v)=>s+(v[mi]||0),0));
   }
 
   // ── Net P/L ──
-  const netRow=findRow(dataRows,[
-    'net profit','net income','net loss','net p/l',
+  const netAliases=['net profit','net income','net loss','net p/l',
     'profit/loss','net profit/loss','bottom line','net earnings',
     'profit after tax','profit or loss','net income loss',
-    'net profit (loss)','net income (loss)','profit (loss)',
-  ]);
+    'net profit (loss)','net income (loss)','profit (loss)'];
+  const netRow=findRow(dataRows,netAliases);
   let netpl=getVals(netRow);
   if(netpl.every(v=>v===0)&&gp.some(v=>v!==0)) netpl=gp.map((g,i)=>g-opex[i]);
 
-  console.log('[IS] Summary → Revenue total:', revenue.reduce((a,b)=>a+b,0),
-    'COGS:', cogs.reduce((a,b)=>a+b,0),
-    'GP:', gp.reduce((a,b)=>a+b,0),
-    'OPEX:', opex.reduce((a,b)=>a+b,0),
-    'Net:', netpl.reduce((a,b)=>a+b,0));
-
   return{revenue,cogs,gp,opex,netpl,mos,opexDetail,hasY,
-    active:revenue.filter(v=>v>0).length, dataRows};
+    active:revenue.filter(v=>v>0).length};
 }
 
 // ═══ CF PARSER ════════════════════════════════════
@@ -515,6 +488,7 @@ function parseCF(csv) {
   if(!csv)return null;
   const rows=parseCSV(csv); if(rows.length<2)return null;
   const hdr=findHeaderRow(rows);
+  if(hdr.score===0)return null;
   const mc=hdr.cols;
   const dataRows=rows.slice(hdr.idx+1);
   const hasY=mc.some(c=>c.y!==null);
@@ -523,44 +497,89 @@ function parseCF(csv) {
   const idxs=filt.map(c=>c.ci), mos=filt.map(c=>c.mi);
   const getV=al=>{const row=findRow(dataRows,al);return row?idxs.map(i=>pn(row[i])):mos.map(()=>0);};
   return{
-    cashIn: getV(['cash in','total cash in','inflows','cash inflow','total inflow','receipts','total receipts','collections','total collections']),
-    cashOut:getV(['cash out','total cash out','outflows','cash outflow','total outflow','disbursements','total disbursements','payments','total payments']),
-    endBal: getV(['ending balance','closing balance','end balance','cash balance','closing cash','end cash','period end','period ending balance','balance end of month']),
-    begBal: getV(['beginning balance','opening balance','beg balance','beg. balance','opening cash','start balance','balance beginning']),
+    cashIn: getV(['cash in','total cash in','inflows','cash inflow','total inflow','receipts','total receipts','collections']),
+    cashOut:getV(['cash out','total cash out','outflows','cash outflow','total outflow','disbursements','total disbursements','payments']),
+    endBal: getV(['ending balance','closing balance','end balance','cash balance','closing cash','end cash','period end','period ending balance']),
+    begBal: getV(['beginning balance','opening balance','beg balance','beg. balance','opening cash','start balance']),
     mos
   };
 }
 
 // ═══ PAYROLL PARSER ═══════════════════════════════
+// The Payroll Log sheet may have a P&L summary at top — skip to actual payroll records
 function parsePay(csv) {
   if(!csv)return null;
-  const rows=parseCSV(csv); if(rows.length<2)return null;
+  const rows=parseCSV(csv);
+  if(rows.length<2)return null;
+
+  // Payroll record headers to look for
+  const PAY_HDR=['date','employee','name','staff','position','role',
+    'amount','salary','wage','hours','department','gross','net pay',
+    'basic','allowance','deduction'];
+
+  // Find the row that looks like a payroll table header (≥2 payroll-related words)
+  let payIdx=-1;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    const hits=row.filter(c=>PAY_HDR.some(h=>(c||'').toLowerCase().includes(h))).length;
+    if(hits>=2){payIdx=i;break;}
+  }
+
+  if(payIdx>=0){
+    const payRows=rows.slice(payIdx+1).filter(r=>r.some(c=>c.trim()));
+    return{headers:rows[payIdx],rows:payRows};
+  }
+
+  // Fallback: return raw rows but skip obvious non-payroll header rows
   return{headers:rows[0],rows:rows.slice(1).filter(r=>r.some(c=>c.trim()))};
 }
 
-// ═══ FETCH ════════════════════════════════════════
-async function doRefresh() {
+// ═══ FETCH IS (tries multiple tab names) ══════════
+async function fetchIS() {
+  for(const name of IS_NAMES){
+    try{
+      const r=await fetch(BASE+name);
+      if(!r.ok)continue;
+      const t=await r.text();
+      // Quick check: does this look like CSV with actual data?
+      if(t.length<100||t.includes('<!DOCTYPE')||t.includes('<html'))continue;
+      const parsed=parseIS(t);
+      if(parsed&&parsed.revenue.some(v=>v!==0)){
+        rawCSV.is=t; IS=parsed; return true;
+      }
+      // Even if revenue is 0, keep the first successful CSV parse
+      if(parsed&&!IS){rawCSV.is=t;IS=parsed;}
+    }catch(e){continue;}
+  }
+  // If we got a parsed IS (even with 0 revenue), keep it
+  return IS!==null;
+}
+
+// ═══ FETCH ALL ════════════════════════════════════
+async function doRefresh(){
   setSt('sync');
   document.getElementById('loading').classList.remove('hidden');
-  const rs=await Promise.allSettled([
-    fetch(URLS.is).then(r=>{if(!r.ok)throw 0;return r.text();})
-      .then(t=>{rawCSV.is=t; IS=parseIS(t); return true;}),
+
+  const results=await Promise.allSettled([
+    fetchIS(),
     fetch(URLS.cf).then(r=>{if(!r.ok)throw 0;return r.text();})
-      .then(t=>{rawCSV.cf=t; CF=parseCF(t); return true;}),
+      .then(t=>{rawCSV.cf=t;CF=parseCF(t);return true;}),
     fetch(URLS.payroll).then(r=>{if(!r.ok)throw 0;return r.text();})
-      .then(t=>{rawCSV.payroll=t; PAY=parsePay(t); return true;})
+      .then(t=>{rawCSV.payroll=t;PAY=parsePay(t);return true;})
   ]);
+
   document.getElementById('loading').classList.add('hidden');
-  setSt(rs.some(r=>r.status==='fulfilled'&&r.value)?'live':'err');
+  const anyOk=results.some(r=>r.status==='fulfilled'&&r.value===true);
+  setSt(anyOk?'live':'err');
   renderAll();
 }
 
-function setSt(s) {
-  const dot=document.getElementById('ldot'), txt=document.getElementById('ltxt');
+function setSt(s){
+  const dot=document.getElementById('ldot'),txt=document.getElementById('ltxt');
   const now=new Date().toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
   dot.className='ldot';
-  if(s==='live'){dot.classList.add('on'); txt.textContent=`Live · ${now}`;}
-  else if(s==='err'){dot.classList.add('err'); txt.textContent='Could not reach Google Sheets — check that your Sheet is shared as "Anyone with the link → Viewer"';}
+  if(s==='live'){dot.classList.add('on');txt.textContent=`Live · ${now}`;}
+  else if(s==='err'){dot.classList.add('err');txt.textContent='Could not reach Google Sheets — ensure Sheet is shared as "Anyone with the link → Viewer"';}
   else{txt.textContent='Syncing…';}
 }
 
@@ -568,8 +587,8 @@ function setSt(s) {
 function kc(id){if(CHS[id]){CHS[id].destroy();delete CHS[id];}}
 function mk(id,cfg){kc(id);const el=document.getElementById(id);if(el)CHS[id]=new Chart(el,cfg);}
 
-function sparkline(id,data,color) {
-  if(!data.some(v=>v!==0))return;
+function sparkline(id,data,color){
+  if(!data||!data.some(v=>v!==0))return;
   mk(id,{type:'line',data:{labels:data.map((_,i)=>i),
     datasets:[{data,borderColor:color,borderWidth:1.5,fill:true,tension:0.4,pointRadius:0,
       backgroundColor:color.replace('rgb','rgba').replace(')',',0.1)')}]},
@@ -578,7 +597,7 @@ function sparkline(id,data,color) {
       scales:{x:{display:false},y:{display:false}}}});
 }
 
-function gauge(id,val,color) {
+function gauge(id,val,color){
   const v=Math.min(Math.max(val||0,0),100);
   mk(id,{type:'doughnut',data:{datasets:[{data:[v,100-v],
     backgroundColor:[color,'rgba(0,0,0,0.06)'],borderWidth:0,borderRadius:4}]},
@@ -586,12 +605,13 @@ function gauge(id,val,color) {
       plugins:{legend:{display:false},tooltip:{enabled:false}}}});
 }
 
-function comboChart(id,labels,b1,b2,line,n1,n2,nl,c1,c2,cl) {
+function comboChart(id,labels,b1,b2,line,n1,n2,nl,c1,c2,clr){
   mk(id,{type:'bar',data:{labels,datasets:[
     {type:'bar',label:n1,data:b1,backgroundColor:c1,borderRadius:4,order:2},
     {type:'bar',label:n2,data:b2,backgroundColor:c2,borderRadius:4,order:3},
-    {type:'line',label:nl,data:line,borderColor:cl,borderWidth:2,pointRadius:3,
-      pointBackgroundColor:'#fff',pointBorderColor:cl,pointBorderWidth:2,tension:0.4,yAxisID:'y2',order:1}
+    {type:'line',label:nl,data:line,borderColor:clr,borderWidth:2,pointRadius:3,
+      pointBackgroundColor:'#fff',pointBorderColor:clr,pointBorderWidth:2,
+      tension:0.4,yAxisID:'y2',order:1}
   ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
     plugins:{legend:{display:true,labels:{color:'#6e6e73',font:{size:11},boxWidth:10,padding:16,usePointStyle:true}},
       tooltip:{backgroundColor:'rgba(255,255,255,0.98)',borderColor:'rgba(0,0,0,0.1)',borderWidth:1,
@@ -604,7 +624,7 @@ function comboChart(id,labels,b1,b2,line,n1,n2,nl,c1,c2,cl) {
 }
 
 // ═══ CARD BUILDERS ════════════════════════════════
-function kcHTML(lbl,val,sub,color,sid) {
+function kcHTML(lbl,val,sub,color,sid){
   return`<div class="kc">
     <div class="kc-accent" style="background:${color}"></div>
     <div class="kc-lbl">${lbl}</div>
@@ -613,22 +633,23 @@ function kcHTML(lbl,val,sub,color,sid) {
     <div class="kc-sp"><canvas id="${sid}" height="40"></canvas></div>
   </div>`;
 }
-function gcHTML(gid,lbl,val,desc,color) {
+function gcHTML(gid,lbl,val,desc,color){
   return`<div class="gc">
     <div class="gc-accent" style="background:${color}"></div>
     <div class="gc-lbl">${lbl}</div>
-    <div class="gw"><canvas id="${gid}" width="120" height="120"></canvas><div class="gp">${val}</div></div>
+    <div class="gw"><canvas id="${gid}" width="120" height="120"></canvas>
+      <div class="gp">${val}</div></div>
     <div class="gc-desc">${desc}</div>
   </div>`;
 }
 
 // ═══ RENDER ════════════════════════════════════════
-function renderAll() {
+function renderAll(){
   document.querySelectorAll('.yt').forEach(el=>el.textContent=yr);
-  rOverview(); rPnL(); rCF(); rPayroll(); rOpex();
+  rOverview();rPnL();rCF();rPayroll();rOpex();
 }
 
-function rOverview() {
+function rOverview(){
   const k4=document.getElementById('kg4'),k5=document.getElementById('kg5');
   const cg=document.getElementById('cg2'),mt=document.getElementById('mt');
   if(!IS){
@@ -640,22 +661,22 @@ function rOverview() {
   const MN=mos.map(m=>MO[m]);
   const tR=revenue.reduce((a,b)=>a+b,0),tC=cogs.reduce((a,b)=>a+b,0);
   const tG=gp.reduce((a,b)=>a+b,0),tO=opex.reduce((a,b)=>a+b,0),tN=netpl.reduce((a,b)=>a+b,0);
-  const gpP=tR?tG/tR*100:0, opP=tR?tO/tR*100:0, nP=tR?tN/tR*100:0;
+  const gpP=tR?tG/tR*100:0,opP=tR?tO/tR*100:0,nP=tR?tN/tR*100:0;
   const cb=CF&&CF.endBal.some(v=>v)?CF.endBal.filter(v=>v>0).at(-1):0;
   const cm=CF&&CF.mos.length?MO[CF.mos[CF.mos.length-1]]:'—';
 
   k4.innerHTML=
-    kcHTML('Total Revenue',    fmt(tR,true), `${active} active month${active!==1?'s':''}`, '#0071e3','sp-rv')+
-    kcHTML('Cost of Goods',    fmt(tC,true), tR?pp(tC/tR*100)+' of revenue':'—',           '#ff3b30','sp-cg')+
-    kcHTML('Gross Profit',     fmt(tG,true), pp(gpP)+' margin',                              '#34c759','sp-gp')+
-    kcHTML('Net Profit / Loss',fmt(tN,true), pp(nP)+' margin',                              tN>=0?'#34c759':'#ff3b30','sp-nt');
+    kcHTML('Total Revenue',    fmt(tR,true),`${active} active month${active!==1?'s':''}`, '#0071e3','sp-rv')+
+    kcHTML('Cost of Goods',    fmt(tC,true),tR?pp(tC/tR*100)+' of revenue':'—',           '#ff3b30','sp-cg')+
+    kcHTML('Gross Profit',     fmt(tG,true),pp(gpP)+' margin',                              '#34c759','sp-gp')+
+    kcHTML('Net Profit / Loss',fmt(tN,true),pp(nP)+' margin',                              tN>=0?'#34c759':'#ff3b30','sp-nt');
 
   k5.innerHTML=
-    kcHTML('Total OPEX',   fmt(tO,true), 'Operating expenses',    '#5e5ce6','sp-op')+
-    kcHTML('Cash Balance', fmt(cb,true), `As of ${cm} ${yr}`,     '#e85d04','sp-cb')+
-    gcHTML('g-gp','GP Margin',  pp(gpP), 'Revenue less COGS',    '#34c759')+
-    gcHTML('g-op','OPEX Ratio', pp(opP), 'OPEX as % of revenue', '#5e5ce6')+
-    gcHTML('g-nt','Net Margin', pp(nP),  'Bottom line efficiency',tN>=0?'#0071e3':'#ff3b30');
+    kcHTML('Total OPEX',   fmt(tO,true),'Operating expenses',    '#5e5ce6','sp-op')+
+    kcHTML('Cash Balance', fmt(cb,true),`As of ${cm} ${yr}`,     '#e85d04','sp-cb')+
+    gcHTML('g-gp','GP Margin',  pp(gpP),'Revenue less COGS',    '#34c759')+
+    gcHTML('g-op','OPEX Ratio', pp(opP),'OPEX as % of revenue', '#5e5ce6')+
+    gcHTML('g-nt','Net Margin', pp(nP), 'Bottom line efficiency',tN>=0?'#0071e3':'#ff3b30');
 
   cg.innerHTML=`
     <div class="cc"><div class="cc-t">Revenue · COGS · GP Margin%</div>
@@ -667,13 +688,13 @@ function rOverview() {
 
   const mrows=MN.map((m,i)=>{
     const r=revenue[i],c=cogs[i],g=gp[i],o=opex[i],n=netpl[i];
-    const gpp=r?g/r*100:0, np=r?n/r*100:0;
+    const gpp=r?g/r*100:0,np=r?n/r*100:0;
     return`<tr><td>${m}</td><td>${fmt(r)}</td><td>${fmt(c)}</td>
       <td class="${g>=0?'pos':'neg'}">${fmt(g)}</td><td class="${gpp>=0?'pos':'neg'}">${pp(gpp)}</td>
       <td>${fmt(o)}</td><td class="${n>=0?'pos':'neg'}">${fmt(n)}</td>
       <td class="${np>=0?'pos':'neg'}">${pp(np)}</td></tr>`;
   }).join('');
-  const tgpp=tR?tG/tR*100:0, tnp=tR?tN/tR*100:0;
+  const tgpp=tR?tG/tR*100:0,tnp=tR?tN/tR*100:0;
   mt.innerHTML=`<table class="dt">
     <thead><tr><th>Month</th><th>Revenue</th><th>COGS</th><th>Gross Profit</th>
       <th>GP%</th><th>OPEX</th><th>Net P/L</th><th>Net%</th></tr></thead>
@@ -691,8 +712,7 @@ function rOverview() {
     sparkline('sp-nt',netpl,   tN>=0?'rgb(52,199,89)':'rgb(255,59,48)');
     sparkline('sp-op',opex,   'rgb(94,92,230)');
     if(CF&&CF.endBal.some(v=>v))sparkline('sp-cb',CF.endBal,'rgb(232,93,4)');
-    gauge('g-gp',gpP,'#34c759');
-    gauge('g-op',opP,'#5e5ce6');
+    gauge('g-gp',gpP,'#34c759');gauge('g-op',opP,'#5e5ce6');
     gauge('g-nt',Math.max(nP,0),tN>=0?'#0071e3':'#ff3b30');
     const gpPs=revenue.map((r,i)=>r?gp[i]/r*100:0);
     const nPs=revenue.map((r,i)=>r?netpl[i]/r*100:0);
@@ -703,19 +723,17 @@ function rOverview() {
   });
 }
 
-function rPnL() {
+function rPnL(){
   const el=document.getElementById('pnl-t');
   if(!IS){el.innerHTML=nd();return;}
   const{revenue,cogs,gp,opex,netpl,mos,opexDetail}=IS;
   const MN=mos.map(m=>MO[m]);
   const ths=['Category',...MN,'Total'].map(h=>`<th>${h}</th>`).join('');
-  const tr=(lbl,vals,cls='')=>{
-    const tot=vals.reduce((a,b)=>a+b,0);
+  const tr=(lbl,vals,cls='')=>{const tot=vals.reduce((a,b)=>a+b,0);
     return`<tr><td>${lbl}</td>${vals.map(v=>`<td class="${cls}">${fmt(v)}</td>`).join('')}
-      <td style="font-weight:600${cls?';color:var(--'+cls.replace('pos','green').replace('neg','red')+')':''}">${fmt(tot)}</td></tr>`;
-  };
+      <td style="font-weight:600${cls?';color:var(--'+cls.replace('pos','green').replace('neg','red')+')':''}">${fmt(tot)}</td></tr>`;};
   const sec=(lbl,c)=>`<tr class="sec"><td colspan="${MN.length+2}" style="color:${c}!important">${lbl}</td></tr>`;
-  const tG=gp.reduce((a,b)=>a+b,0), tN=netpl.reduce((a,b)=>a+b,0);
+  const tG=gp.reduce((a,b)=>a+b,0),tN=netpl.reduce((a,b)=>a+b,0);
   let dr='';
   for(const[l,v] of Object.entries(opexDetail)){if(v.length===mos.length)dr+=tr(l,v);}
   el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
@@ -733,15 +751,15 @@ function rPnL() {
     </tbody></table></div>`;
 }
 
-function rCF() {
+function rCF(){
   const el=document.getElementById('cf-t');
-  if(!CF){el.innerHTML=nd('No cash flow data — check the Cash Flow tab exists and is shared');return;}
+  if(!CF){el.innerHTML=nd('No cash flow data — check the Cash Flow tab is shared');return;}
   const{cashIn,cashOut,endBal,begBal,mos}=CF;
   const MN=mos.map(m=>MO[m]);
   const ths=['Category',...MN,'Total'].map(h=>`<th>${h}</th>`).join('');
   const tr=(lbl,vals,cls='')=>{const tot=vals.reduce((a,b)=>a+b,0);
     return`<tr><td>${lbl}</td>${vals.map(v=>`<td class="${cls}">${fmt(v)}</td>`).join('')}<td style="font-weight:600">${fmt(tot)}</td></tr>`;};
-  const net=cashIn.map((v,i)=>v-cashOut[i]); const tN=net.reduce((a,b)=>a+b,0);
+  const net=cashIn.map((v,i)=>v-cashOut[i]);const tN=net.reduce((a,b)=>a+b,0);
   el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
     <thead><tr>${ths}</tr></thead><tbody>
     ${begBal.some(v=>v)?tr('Opening Balance',begBal):''}
@@ -753,32 +771,31 @@ function rCF() {
     </tbody></table></div>`;
 }
 
-function rPayroll() {
+function rPayroll(){
   const el=document.getElementById('pay-t');
-  if(!PAY){el.innerHTML=nd('No payroll data — check Payroll Log tab exists');return;}
+  if(!PAY||!PAY.rows.length){el.innerHTML=nd('No payroll records found');return;}
   const{headers,rows}=PAY;
   el.innerHTML=`<div style="overflow-x:auto"><table class="dt">
-    <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+    <thead><tr>${headers.map(h=>`<th>${h||'—'}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${headers.map((_,i)=>`<td>${r[i]||''}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`;
 }
 
-function rOpex() {
+function rOpex(){
   const el=document.getElementById('opex-t');
   if(!IS||!IS.opexDetail){el.innerHTML=nd();return;}
   const{opexDetail,opex,mos}=IS;
-  const MN=mos.map(m=>MO[m]); const tO=opex.reduce((a,b)=>a+b,0);
+  const MN=mos.map(m=>MO[m]);const tO=opex.reduce((a,b)=>a+b,0);
   const ths=['Category',...MN,'Total','% of OPEX'].map(h=>`<th>${h}</th>`).join('');
   let rows='';
   for(const[lbl,vals] of Object.entries(opexDetail)){
     if(vals.length!==mos.length)continue;
-    const tot=vals.reduce((a,b)=>a+b,0); if(!tot)continue;
+    const tot=vals.reduce((a,b)=>a+b,0);if(!tot)continue;
     const p=tO?tot/tO*100:0;
     rows+=`<tr><td>${lbl}</td>${vals.map(v=>`<td>${fmt(v)}</td>`).join('')}
       <td style="font-weight:600">${fmt(tot)}</td><td style="color:#5e5ce6">${pp(p)}</td></tr>`;
   }
-  if(!rows)rows=`<tr><td colspan="99" style="color:var(--t3);padding:20px;font-size:13px">
-    No individual OPEX items detected in your IS sheet.</td></tr>`;
+  if(!rows)rows=`<tr><td colspan="99" style="color:var(--t3);padding:20px;font-size:13px">No individual OPEX items detected.</td></tr>`;
   el.innerHTML=`<div style="overflow-x:auto"><table class="dt" style="min-width:700px">
     <thead><tr>${ths}</tr></thead><tbody>${rows}
     <tr class="tot"><td>Total OPEX</td>${opex.map(v=>`<td>${fmt(v)}</td>`).join('')}
@@ -792,9 +809,9 @@ function nd(msg='No data available. Click Refresh or check your Sheet sharing se
 
 // ═══ YEAR ══════════════════════════════════════════
 function changeYear(d){
-  yr+=d; document.getElementById('yr-n').textContent=yr;
-  if(rawCSV.is) IS=parseIS(rawCSV.is);
-  if(rawCSV.cf) CF=parseCF(rawCSV.cf);
+  yr+=d;document.getElementById('yr-n').textContent=yr;
+  if(rawCSV.is)IS=parseIS(rawCSV.is);
+  if(rawCSV.cf)CF=parseCF(rawCSV.cf);
   renderAll();
 }
 
