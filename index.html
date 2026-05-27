@@ -209,6 +209,7 @@ body{background:var(--bg);color:var(--t1);font-family:var(--font);min-height:100
         Open Google Sheets ↗
       </a>
       <button class="h-btn pri" onclick="doRefresh()">↻ Refresh</button>
+      <button class="h-btn" onclick="runDebug()" title="Diagnose data issues">🔍</button>
       <button class="h-btn" onclick="doLock()">🔒</button>
     </div>
   </header>
@@ -823,6 +824,97 @@ function goTab(name,btn){
   document.getElementById('p-'+name).classList.add('active');
 }
 
+// ═══ DEBUG DIAGNOSTIC ═════════════════════════════
+async function runDebug(){
+  const modal=document.getElementById('dbg-modal');
+  const out=document.getElementById('dbg-out');
+  modal.style.display='flex';
+  out.innerHTML='<p style="color:#6e6e73">Running diagnostics…</p>';
+
+  let html='<style>.dbg-ok{color:#34c759}.dbg-err{color:#ff3b30}.dbg-warn{color:#ff9f0a}.dbg-sec{font-weight:700;margin-top:16px;border-bottom:1px solid #e8e8ed;padding-bottom:4px;margin-bottom:8px}.dbg-pre{background:#f5f5f7;border-radius:8px;padding:10px;font-size:11px;line-height:1.5;word-break:break-all;white-space:pre-wrap;font-family:monospace;max-height:200px;overflow-y:auto}</style>';
+
+  // ── 1. Try each IS tab name ──
+  html+='<div class="dbg-sec">📋 Income Statement (IS) Tab Detection</div>';
+  let bestCSV=null, bestName=null;
+  for(const name of IS_NAMES){
+    const label=decodeURIComponent(name.replace(/\+/g,' '));
+    try{
+      const r=await fetch(BASE+name,{cache:'no-store'});
+      if(!r.ok){html+=`<p class="dbg-err">✗ "${label}" → HTTP ${r.status}</p>`;continue;}
+      const t=await r.text();
+      if(t.includes('<!DOCTYPE')||t.includes('<html')){
+        html+=`<p class="dbg-err">✗ "${label}" → Got HTML (tab not found or sheet not shared)</p>`;continue;
+      }
+      if(t.length<50){html+=`<p class="dbg-warn">⚠ "${label}" → Too short (${t.length} bytes)</p>`;continue;}
+      const rows=parseCSV(t);
+      const hdr=findHeaderRow(rows);
+      html+=`<p class="dbg-ok">✓ "${label}" → ${t.length} bytes, ${rows.length} rows, header at row ${hdr.idx} (${hdr.score} months)</p>`;
+      if(!bestCSV){bestCSV=t;bestName=label;}
+    }catch(e){html+=`<p class="dbg-err">✗ "${label}" → ${e.message}</p>`;}
+  }
+
+  // ── 2. Show raw CSV first rows ──
+  if(bestCSV){
+    const rows=parseCSV(bestCSV);
+    html+='<div class="dbg-sec">📄 Raw CSV (tab: "'+bestName+'") — First 12 rows</div>';
+    const preview=rows.slice(0,12).map((r,i)=>`Row ${i}: [${r.slice(0,8).map(c=>`"${(c||'').slice(0,20)}"`).join(', ')}]`).join('\n');
+    html+=`<div class="dbg-pre">${preview}</div>`;
+
+    // ── 3. Header detection ──
+    const hdr=findHeaderRow(rows);
+    html+='<div class="dbg-sec">🗂 Header Row Detection</div>';
+    html+=`<p>Best header: row ${hdr.idx} with ${hdr.score} month columns</p>`;
+    html+=`<p>Month columns found: ${hdr.cols.map(c=>`col${c.ci}=M${c.mi}${c.y?'/'+c.y:''}`).join(', ')||'NONE'}</p>`;
+
+    // ── 4. Label detection ──
+    const dataRows=rows.slice(hdr.idx+1);
+    html+='<div class="dbg-sec">🔍 Label Search (cols 0, 1, 2)</div>';
+    const checks=[
+      ['Revenue',['revenue','total revenue','net revenue','gross revenue','sales','total sales','net sales','income','total income']],
+      ['COGS',['cogs','cost of goods sold','cost of goods','cost of sales','food cost','cost of revenue']],
+      ['Gross Profit',['gross profit','gross income','gp']],
+      ['OPEX',['total opex','total operating expenses','operating expenses','opex']],
+      ['Net P/L',['net profit','net income','net loss','net p/l','profit/loss','bottom line']],
+    ];
+    for(const[label,aliases] of checks){
+      const row=findRow(dataRows,aliases);
+      if(row){
+        const lbl=row[0]||row[1]||row[2]||'(found)';
+        html+=`<p class="dbg-ok">✓ ${label} → found: "${lbl.slice(0,40)}" | values: ${row.slice(1,7).join(', ')}</p>`;
+      } else {
+        html+=`<p class="dbg-err">✗ ${label} → NOT FOUND (label not recognized)</p>`;
+        // Show first 5 col-0/1/2 values to help diagnose
+        const sample=dataRows.slice(0,20).map(r=>`"${(r[0]||r[1]||r[2]||'').slice(0,25)}"`).filter(s=>s!=='""').slice(0,8).join(', ');
+        html+=`<p style="font-size:11px;color:#6e6e73;margin-left:12px">Row labels seen: ${sample}</p>`;
+      }
+    }
+
+    // ── 5. Sharing check ──
+    html+='<div class="dbg-sec">🌐 Sheet Sharing Status</div>';
+    html+=`<p class="${bestCSV?'dbg-ok':'dbg-err'}">${bestCSV?'✓ Sheet is accessible (publicly shared)':'✗ Sheet may not be shared'}</p>`;
+  } else {
+    html+='<p class="dbg-err" style="margin-top:12px">⚠ Could not fetch ANY IS tab. Check that:<br>1. Sheet is shared as "Anyone with the link → Viewer"<br>2. Your internet connection is working<br>3. The Sheet ID is correct</p>';
+  }
+
+  // ── 6. Payroll tab ──
+  html+='<div class="dbg-sec">💰 Payroll Tab</div>';
+  try{
+    const r=await fetch(URLS.payroll,{cache:'no-store'});
+    if(r.ok){
+      const t=await r.text();
+      if(t.includes('<html')){html+='<p class="dbg-err">✗ Payroll tab not found or not accessible</p>';}
+      else{
+        const rows=parseCSV(t);
+        html+=`<p class="dbg-ok">✓ Payroll tab: ${rows.length} rows</p>`;
+        const preview=rows.slice(0,5).map((r,i)=>`Row ${i}: [${r.slice(0,6).map(c=>`"${(c||'').slice(0,20)}"`).join(', ')}]`).join('\n');
+        html+=`<div class="dbg-pre">${preview}</div>`;
+      }
+    } else {html+=`<p class="dbg-err">✗ HTTP ${r.status}</p>`;}
+  }catch(e){html+=`<p class="dbg-err">✗ ${e.message}</p>`;}
+
+  out.innerHTML=html;
+}
+
 // ═══ INIT ══════════════════════════════════════════
 (function(){
   if(localStorage.getItem(AK)==='1'){
@@ -832,5 +924,19 @@ function goTab(name,btn){
   }
 })();
 </script>
+
+<!-- DEBUG MODAL -->
+<div id="dbg-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;border-radius:20px;width:100%;max-width:640px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid #e8e8ed">
+      <div>
+        <div style="font-size:17px;font-weight:700;color:#1d1d1f">🔍 Data Diagnostics</div>
+        <div style="font-size:12px;color:#6e6e73;margin-top:2px">Checking what the dashboard can see from your Google Sheet</div>
+      </div>
+      <button onclick="document.getElementById('dbg-modal').style.display='none'" style="background:#f5f5f7;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;color:#6e6e73">✕</button>
+    </div>
+    <div id="dbg-out" style="padding:20px 24px;overflow-y:auto;font-size:13px;line-height:1.6;color:#1d1d1f"></div>
+  </div>
+</div>
 </body>
 </html>
