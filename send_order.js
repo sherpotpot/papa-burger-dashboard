@@ -46,7 +46,11 @@ const { chromium } = require('playwright');
   await context.addCookies(cleanCookies);
 
   const page = await context.newPage();
-  await page.goto(process.env.THREAD_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const threadUrl = (process.env.THREAD_URL || '').trim();
+if (!threadUrl.startsWith('http')) {
+  throw new Error('THREAD_URL secret is empty or missing https://');
+}
+await page.goto(threadUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(5000);
 
   // Dismiss any Messenger PIN / restore backup popup if shown
