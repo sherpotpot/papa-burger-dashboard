@@ -1,0 +1,28 @@
+name: Scheduled Bun Order
+
+on:
+  schedule:
+    # Runs at 12:00 UTC = 8:00 PM (Hong Kong / Manila time) on Sun (0), Tue (2), Thu (4)
+    - cron: '0 12 * * 0,2,4'
+  workflow_dispatch:
+
+jobs:
+  send-order:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: npm install playwright && npx playwright install chromium
+
+      - name: Send Messenger Order
+        env:
+          FB_COOKIES: ${{ secrets.FB_COOKIES }}
+          THREAD_URL: ${{ secrets.THREAD_URL }}
+        run: node send_order.js
